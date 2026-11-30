@@ -8,3 +8,32 @@ export function freeSeat(taken) {
   const free = SEATS.map((_, i) => i).filter(i => !taken.has(i))
   return free.length ? free[Math.floor(Math.random() * free.length)] : -1   // -1 = เต็ม → ยืนกลางห้อง
 }
+
+// ── 🌳 สวนสาธารณะ = ห้องหลัก (1 ธ.ค. 2026 user) — โลก 320×200 กล้องตามตัว เห็นทีละ 224×140 ──
+// ห้องอื่นยังเป็น 160×100 เท่าเดิม (vw/vh = w/h = ไม่มีกล้อง) · พิกัดทุกอย่างของห้องนั้นอิงขนาดโลกของห้องนั้น
+// ⚠️ key ยังเป็น 'forest' (ชุดภารกิจ/แมวประจำห้อง/presence เก่าอ้างชื่อนี้) — เปลี่ยนแค่ป้ายกับฉาก
+// ผังอ้างอาร์ต pixel-art/park/build.py (พุ่มรั้ว 7px · น้ำพุกลาง · บ่อซ้ายล่าง · ต้นไม้ TREES · ม้านั่ง 4 ตัว)
+const PARK_TREES = [[30,30],[62,24],[100,42],[40,70],[125,24],[210,30],[250,52],[292,28],[232,74],[282,150],[244,178],[214,168],[104,168],[34,134],[96,182],[292,182],[272,136]]
+const PARK_BENCH = [[120, 76], [200, 76], [120, 126], [200, 126]]
+// ม้านั่งละ 2 ที่ ซ้าย/ขวา · จุดเท้าต่ำกว่ากลางม้านั่งนิดเดียว (ตัวทับม้านั่ง = นั่งอยู่)
+const PARK_SEATS = PARK_BENCH.flatMap(([x, y]) => [[x - 4, y + 3], [x + 4, y + 3]])
+function parkWalkable(x, y) {
+  if (x < 8 || x > 312 || y < 12 || y > 192) return false
+  if (((x - 160) / 20) ** 2 + ((y - 101) / 13) ** 2 < 1) return false        // อ่างน้ำพุ
+  if (((x - 58) / 18) ** 2 + ((y - 160) / 11) ** 2 < 1) return false         // บ่อ
+  return !PARK_TREES.some(([tx, ty]) => x > tx - 4 && x < tx + 4 && y > ty - 4 && y < ty + 1)   // โคนต้นไม้
+}
+const DEFAULT_GEO = { w: 160, h: 100, vw: 160, vh: 100, door: DOOR, seats: SEATS, foot: seatFoot }
+export const ZONE_GEO = {
+  forest: { w: 320, h: 200, vw: 224, vh: 140, door: [160, 190], seats: PARK_SEATS, foot: (i) => PARK_SEATS[i], walkable: parkWalkable,
+            // ไม่มีที่นั่งว่าง = ยืนรอบลานน้ำพุ
+            stand: () => { const a = Math.random() * Math.PI * 2; return [Math.round(160 + Math.cos(a) * 30), Math.round(103 + Math.sin(a) * 20)] } },
+}
+export const geoOf = (z) => ZONE_GEO[z] || DEFAULT_GEO
+export const seatSpot = (z, i) => geoOf(z).foot(i)
+export function freeSeatOf(z, taken) {
+  const seats = geoOf(z).seats
+  const free = seats.map((_, i) => i).filter(i => !taken.has(i))
+  return free.length ? free[Math.floor(Math.random() * free.length)] : -1
+}
+export const standOf = (z) => (geoOf(z).stand ? geoOf(z).stand() : [80, 80])

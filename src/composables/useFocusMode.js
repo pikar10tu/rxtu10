@@ -34,7 +34,7 @@ const s0 = load('sessionStorage', SKEY, null)
 const d0 = load('localStorage', DKEY, null)
 const state = reactive({
   active: !!s0?.active,
-  zone: s0?.zone || 'lib',
+  zone: s0?.zone || 'forest',   // 🌳 สวนสาธารณะ = ห้องหลัก (1 ธ.ค. 2026)
   secs: s0?.secs || 0,                 // เวลาโฟกัสรอบนี้
   onQuiz: false,
   onGame: false,
