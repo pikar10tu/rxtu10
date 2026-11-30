@@ -100,8 +100,8 @@ import Emoji from '../shared/Emoji.vue'
 import { getTier, sceneOf } from '../../data/residence.js'
 import { getPetDef } from '../../data/index.js'
 import { avatarUrl, fallbackAvatar } from '../../utils/avatar.js'
-import { resolveBattleTeam } from '../../utils/petTeam.js'
-import { petSpeciesOf } from '../../utils/roster.js'
+import { resolveBattleTeam, resolveSupport } from '../../utils/petTeam.js'
+import { petSpeciesOf, rosterSupport } from '../../utils/roster.js'
 import { simulateBattle } from '../../utils/battleEngine.js'
 import TagChips from '../shared/TagChips.vue'
 import AchievementGrid from '../shared/AchievementGrid.vue'
@@ -228,9 +228,13 @@ function startDuel() {
     return { id: species, rarity: p.rarity || def.rarity || 'common', element: def.element || 'scissors', grade: p.grade || 0 }
   }).filter(Boolean)
   if (!opponentTeam.length) { toast('คู่ต่อสู้ยังไม่ได้จัดทีม', 'info'); return }
-  const result = simulateBattle(myTeam, opponentTeam, Date.now())
+  // 🎗️ ซัพพอร์ต: ของเราจาก user doc · ของอีกฝ่ายจากแถว roster (sp)
+  const mySup = resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets)
+  const oppSup = rosterSupport(members.rosterRows?.[view.value.uid])
+  const result = simulateBattle(myTeam, opponentTeam, Date.now(), { supA: mySup, supB: oppSup })
   duelReplay.value = {
     result, playerTeam: myTeam, botTeam: opponentTeam, won: result.winner === 'A',
+    playerSupport: mySup, botSupport: oppSup,
     vsLabel: `กระชับมิตร VS ${view.value.nickname}`,
     winText: 'ชนะ! (ท้าสู้กันเอง ไม่กระทบแต้มประลอง)',
     loseText: 'แพ้ไปหน่อย (ท้าสู้กันเอง ไม่กระทบแต้มประลอง)',

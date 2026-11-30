@@ -69,6 +69,11 @@
           </div>
           <div class="br-stats"><span class="br-atk" :class="[atkMood('B'+i), { bump: atkBump['B'+i] }]"><i v-if="atkMood('B'+i)" class="br-atk-arr">{{ atkMood('B'+i) === 'up' ? '▲' : '▼' }}</i>{{ atkOf('B'+i) }}</span><span class="br-hpn foe" :class="{ hit: hpHit['B'+i] }">{{ shownHp('B'+i) }}</span></div>
         </div>
+        <!-- 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) — ไม่ลงสนาม ไม่มีหลอดเลือด · เป็นจุดยิงป้ายสกิลของมัน (uid B3) -->
+        <div v-if="supDef('B')" :ref="el => setEl('B3', el)" class="br-sup foe" aria-label="ช่องซัพพอร์ต">
+          <span class="br-sup-tag"><Emoji char="🎗️" /></span>
+          <span class="br-sup-face"><Emoji :char="supDef('B').emoji" /></span>
+        </div>
       </div>
 
       <div class="br-vs" ref="vsRef" :class="{ hush: introPhase }"><Emoji char="⚔️" /> {{ data.vsLabel ?? ('ชั้น ' + data.cleared) }}</div>
@@ -94,6 +99,11 @@
             <span v-for="(t, ti) in ticksFor('A'+i)" :key="ti" class="br-tick" :style="{ left: t + '%' }"></span>
           </div>
           <div class="br-stats"><span class="br-atk" :class="[atkMood('A'+i), { bump: atkBump['A'+i] }]"><i v-if="atkMood('A'+i)" class="br-atk-arr">{{ atkMood('A'+i) === 'up' ? '▲' : '▼' }}</i>{{ atkOf('A'+i) }}</span><span class="br-hpn me" :class="{ hit: hpHit['A'+i] }">{{ shownHp('A'+i) }}</span></div>
+        </div>
+        <!-- 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) — ไม่ลงสนาม ไม่มีหลอดเลือด · เป็นจุดยิงป้ายสกิลของมัน (uid A3) -->
+        <div v-if="supDef('A')" :ref="el => setEl('A3', el)" class="br-sup me" aria-label="ช่องซัพพอร์ต">
+          <span class="br-sup-tag"><Emoji char="🎗️" /></span>
+          <span class="br-sup-face"><Emoji :char="supDef('A').emoji" /></span>
         </div>
       </div>
       <div class="br-siderow me"><div class="br-side me-label"><i class="dot me"></i> <b>{{ sideBot.name }}</b><span v-if="sideBot.sub" class="br-side-sub">{{ sideBot.sub }}</span></div>
@@ -259,6 +269,7 @@
 </template>
 
 <script setup>
+import { BATTLE_SUPPORT_SLOT } from '../../data/residence.js'
 import { useEscapeKey } from '../../composables/useEscapeKey.js'
 import Emoji from '../shared/Emoji.vue'
 import { STATUSES } from '../../data/statuses.js'
@@ -710,13 +721,22 @@ function skipIntro() {
 
 // ── ตำแหน่ง/การเคลื่อนไหว ──
 // centers cache ย้ายไป fx pool (battleFx.js createBattleFx().centerOf) — ใช้ fx.centerOf(uid) แทน
+/** ทีมของฝั่งนั้น + ตัวซัพพอร์ตที่ index 3 (จาก result.support) — uid A3/B3 เป็นเจ้าของป้ายสกิลได้ */
+function sideArr(uid) {
+  const team = (uid[0] === 'A' ? props.data?.playerTeam : props.data?.botTeam) || []
+  const sup = props.data?.result?.support?.[uid[0] + BATTLE_SUPPORT_SLOT]
+  if (!sup) return team
+  const arr = team.slice(); arr[BATTLE_SUPPORT_SLOT] = { id: sup.id }
+  return arr
+}
+const supDef = (side) => { const s = props.data?.result?.support?.[side + BATTLE_SUPPORT_SLOT]; return s ? getPetDef(s.id) : null }
 function entryForUid(uid) {
-  const arr = uid[0] === 'A' ? props.data?.playerTeam : props.data?.botTeam
+  const arr = sideArr(uid)
   return arr?.[parseInt(uid.slice(1), 10)] || null
 }
 function defForUid(uid) {
   const i = parseInt(uid.slice(1), 10)
-  const arr = uid[0] === 'A' ? props.data?.playerTeam : props.data?.botTeam
+  const arr = sideArr(uid)
   return getPetDef(arr?.[i]?.id) || { emoji: '❓' }
 }
 // ── ชื่อ ซัน/องศา (ร่างองศา) + หน้าคู่แบนเนอร์ (☀️🌍 / 🐳🦭) ──
@@ -1618,7 +1638,7 @@ function rarityLabel(r) { return RARITY[r]?.label || r }
 const insp = computed(() => {
   const uid = inspectUid.value; if (!uid) return null
   const i = parseInt(uid.slice(1), 10)
-  const arr = uid[0] === 'A' ? props.data?.playerTeam : props.data?.botTeam
+  const arr = sideArr(uid)
   const p = arr?.[i] || {}
   const c = buildCombatant(p)
   const def = getPetDef(p.id) || { emoji: '❓', name: '?', element: 'scissors', rarity: 'common' }
@@ -1808,6 +1828,10 @@ onUnmounted(() => {
 .foe-label { align-self: flex-end; flex-direction: row-reverse; }
 
 .br-team { display: flex; justify-content: center; gap: 8px; }
+.br-sup { position: relative; flex: 0 0 calc((100% - 24px) / 6) !important; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 2px; border-radius: 14px; border: 1.5px dashed color-mix(in srgb, var(--accent) 60%, #fff); background: rgba(255,240,246,.55); }
+.br-sup-tag { font-size: .8rem; line-height: 1; }
+.br-sup-face { font-size: 1.9rem; line-height: 1; opacity: .92; }
 /* ทีมละ 3 ตัว (BATTLE_SLOTS) แต่คงขนาดการ์ดเท่าตอนเป็นกริด 4 ช่อง แล้วจัดกลาง — ไม่ขยายการ์ด
    (การ์ดใหญ่ขึ้น = พื้นที่เพนต์มากขึ้น ขัดกับงาน perf ที่แก้กระตุก iOS มา) · ทีมที่ตัวน้อยกว่าก็อยู่กลางเอง */
 .br-team > * { flex: 0 0 calc((100% - 24px) / 4); min-width: 0; }

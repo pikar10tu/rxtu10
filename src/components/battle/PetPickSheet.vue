@@ -15,7 +15,7 @@
               <div class="pps-sub">
                 <template v-if="curId">ตอนนี้: {{ defOf(curId).name }}</template>
                 <template v-else>ช่องนี้ยังว่าง</template>
-                <button v-if="curId && teamCount > 1" type="button" class="pps-remove" @click="$emit('remove')">เอาออกจากช่องนี้</button>
+                <button v-if="curId && (isSup || teamCount > 1)" type="button" class="pps-remove" @click="$emit('remove')">เอาออกจากช่องนี้</button>
               </div>
             </div>
             <span class="pps-hint"><Emoji char="✋" /> กดค้างเพื่อดูรายละเอียด</span>
@@ -26,19 +26,21 @@
             <div class="pps-grid">
               <button
                 v-for="p in list" :key="p.id" type="button"
-                class="pps-pet" :class="{ sel: picked === p.id }" :style="{ '--rc': rarityColor(p) }"
+                class="pps-pet" :class="{ sel: picked === p.id, canup: canUpgrade(p, coins) }" :style="{ '--rc': rarityColor(p) }"
                 :aria-label="defOf(p.id).name"
                 v-on="pressOf(p.id)"
               >
                 <span class="pps-el"><Emoji :char="ELEMENTS[defOf(p.id).element]?.icon || 'el:fist'" /></span>
                 <span v-if="favSet.has(p.id)" class="pps-fav">♥</span>
+                <span v-if="isSup && skillOf(p.id)?.support" class="pps-sup" aria-label="สกิลซัพพอร์ต"><Emoji char="🎗️" /></span>
+                <span v-if="canUpgrade(p, coins)" class="pps-up" aria-label="อัพขั้นได้">⬆</span>
                 <span class="pps-face"><Emoji :char="defOf(p.id).emoji" /></span>
                 <span v-if="p.grade" class="pps-gr">{{ GRADE_LABELS[p.grade] }}</span>
                 <span v-if="enemies.length && (mu(p.id).win || mu(p.id).lose)" class="pps-mu">
                   <i v-if="mu(p.id).win" class="w">ชนะทาง</i><i v-if="mu(p.id).lose" class="l">แพ้ทาง</i>
                 </span>
                 <span v-if="p.id === curId" class="pps-tag cur">ตัวเดิม</span>
-                <span v-else-if="slots.indexOf(p.id) >= 0" class="pps-tag in">อยู่ช่อง {{ slots.indexOf(p.id) + 1 }}</span>
+                <span v-else-if="slots.indexOf(p.id) >= 0" class="pps-tag in">{{ slots.indexOf(p.id) >= BATTLE_SLOTS ? 'ซัพพอร์ต' : 'อยู่ช่อง ' + (slots.indexOf(p.id) + 1) }}</span>
               </button>
               <div v-if="!list.length" class="pps-none">ไม่มีเพ็ทที่ตรงกับตัวกรอง</div>
             </div>
@@ -50,7 +52,7 @@
               <span class="pps-cmp-face"><Emoji :char="defOf(picked).emoji" /></span>
               <div class="pps-cmp-id">
                 <b>{{ defOf(picked).name }}</b>
-                <div class="pps-cmp-skill"><b>{{ skillOf(picked)?.name || 'ยังไม่มีทักษะเฉพาะ' }}</b> {{ skillOf(picked) ? passiveText(skillOf(picked)) : '' }}</div>
+                <div class="pps-cmp-skill"><b>{{ skillOf(picked)?.name || 'ยังไม่มีทักษะเฉพาะ' }}</b> {{ skillOf(picked) ? effectText(skillOf(picked)) : '' }}</div>
               </div>
             </div>
             <div class="pps-cmp-grid">
@@ -73,7 +75,9 @@ import { computed, ref, watch } from 'vue'
 import Emoji from '../shared/Emoji.vue'
 import PetFilterBar from '../pets/PetFilterBar.vue'
 import { getPetDef, RARITY, ELEMENTS, GRADE_LABELS, passiveOf } from '../../data/index.js'
-import { passiveText } from '../../data/petPassives.js'
+import { effectText } from '../../data/petPassives.js'
+import { BATTLE_SLOTS } from '../../data/residence.js'
+import { canUpgrade } from '../../utils/petGrade.js'
 import { filterPets, sortCollection, statOf, DEFAULT_FILTER } from '../../utils/petFilter.js'
 import { matchupOf } from '../../utils/matchup.js'
 import { pressHandlers } from '../../composables/usePress.js'
@@ -85,6 +89,7 @@ const props = defineProps({
   owned: { type: Array, default: () => [] },     // pets[] ของผู้เล่น
   favs: { type: Array, default: () => [] },
   enemies: { type: Array, default: () => [] },
+  coins: { type: Number, default: 0 },          // ⬆ ป้ายอัพขั้นได้ (user 30 พ.ย.)
 })
 const emit = defineEmits(['close', 'choose', 'remove', 'peek'])
 
@@ -95,9 +100,11 @@ const skillOf = (id) => passiveOf({ id })
 const mu = (id) => matchupOf(defOf(id).element, props.enemies)
 const favSet = computed(() => new Set(props.favs))
 
-const title = computed(() => `เลือกตัวลงช่อง ${props.slotIndex + 1}`)
+// 🎗️ ช่องซัพพอร์ต = index BATTLE_SLOTS (ช่องที่ 4) · ป้าย 🎗️ โชว์เฉพาะตอนเลือกช่องนี้ (user 30 พ.ย.)
+const isSup = computed(() => props.slotIndex >= BATTLE_SLOTS)
+const title = computed(() => isSup.value ? 'เลือกตัวลงช่องซัพพอร์ต' : `เลือกตัวลงช่อง ${props.slotIndex + 1}`)
 const curId = computed(() => props.slots[props.slotIndex] || null)
-const teamCount = computed(() => props.slots.filter(Boolean).length)
+const teamCount = computed(() => props.slots.slice(0, BATTLE_SLOTS).filter(Boolean).length)
 
 const flt = ref({ ...DEFAULT_FILTER })
 const picked = ref(null)
@@ -158,6 +165,9 @@ function confirmPick() {
 .pps-pet.sel { box-shadow: 0 0 0 3px var(--primary); transform: translateY(-2px); }
 .pps-el { position: absolute; top: 3px; left: 4px; font-size: .72rem; line-height: 1; }
 .pps-fav { position: absolute; top: 2px; right: 5px; font-size: .74rem; color: #e0719a; line-height: 1.2; }
+.pps-sup { position: absolute; top: 2px; right: 18px; font-size: .8rem; line-height: 1; }
+.pps-pet.canup { border-color: var(--mint); box-shadow: 0 0 0 2px var(--mint-light); }
+.pps-up { position: absolute; bottom: 3px; left: 4px; transform: none; padding: 0 6px; border-radius: 999px; font-size: .7rem; font-weight: 800; line-height: 1.5; color: #fff; background: var(--mint); box-shadow: 0 2px 6px rgba(76,201,160,.45); }
 .pps-face { font-size: 2rem; line-height: 1; pointer-events: none; }
 .pps-name { font-size: .7rem; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .pps-gr { font-size: .7rem; font-weight: 800; color: #fff; background: var(--rc); border-radius: 999px; padding: 0 6px; line-height: 1.35; }

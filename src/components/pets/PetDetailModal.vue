@@ -32,9 +32,11 @@
         <div class="pd-skill" :class="{ none: !pdPassive }">
           <div class="pd-skill-ic"><Emoji :char="pdPassive ? pdPassive.icon : '✨'" /></div>
           <div>
-            <div class="pd-skill-name">{{ pdPassive ? pdPassive.name : 'ยังไม่มีทักษะเฉพาะ' }}</div>
-            <!-- passiveText() เติมตัวเลขจริงของขั้นนั้นให้แล้ว — ห้ามพิมพ์ตัวเลขลง desc เอง (petPassives.js) -->
-            <div class="pd-skill-desc">{{ pdPassive ? passiveText(pdPassive) : 'เพ็ทตัวนี้ยังไม่มีทักษะติดตัว' }}</div>
+            <div class="pd-skill-name">{{ pdPassive ? pdPassive.name : 'ยังไม่มีทักษะเฉพาะ' }}
+              <span v-if="pdPassive?.support" class="pd-sup"><Emoji char="🎗️" /> ซัพพอร์ต</span></div>
+            <!-- 30 พ.ย. 2026 (user): โชว์แบบสั้น (short) ก่อน · ปุ่ม ? เปิดคำอธิบายเต็ม (desc) — เลขเติมจาก passiveValueAt ทั้งคู่ -->
+            <div class="pd-skill-desc">{{ pdPassive ? (fullSkill || !pdPassive.short ? passiveText(pdPassive) : effectText(pdPassive)) : 'เพ็ทตัวนี้ยังไม่มีทักษะติดตัว' }}</div>
+            <button v-if="pdPassive?.short" type="button" class="pd-more" :aria-expanded="fullSkill" @click="fullSkill = !fullSkill">{{ fullSkill ? 'ย่อ' : '?' }}</button>
           </div>
         </div>
 
@@ -51,7 +53,8 @@
           </div>
         </section>
 
-        <section v-if="!peek" class="pd-evo">
+        <!-- 30 พ.ย. 2026 (user): กดค้างในหน้าจัดทีมก็อัพขั้นได้ (เดิมซ่อนใน peek) -->
+        <section class="pd-evo">
           <div class="pd-sec pd-sec-help">เกรด<HelpButton topic="grade" style="width:18px;height:18px;font-size: .7rem" /></div>
           <div class="pd-steps">
             <span v-for="n in MAX_GRADE" :key="n" :class="{ on: n <= gradeNow, next: n === gradeNow + 1 }">{{ GRADE_LABELS[n] }}</span>
@@ -79,7 +82,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import Emoji from '../shared/Emoji.vue'
 import HelpButton from '../help/HelpButton.vue'
 import { increment } from 'firebase/firestore'
@@ -87,7 +90,7 @@ import { useAuthStore } from '../../stores/auth.js'
 import { useToast } from '../../composables/useToast.js'
 import { useConfirm } from '../../composables/useConfirm.js'
 import { RARITY, GRADE_LABELS, getPetDef, ELEMENTS, EL_NAME, passiveOf } from '../../data/index.js'
-import { passiveText } from '../../data/petPassives.js'
+import { passiveText, effectText } from '../../data/petPassives.js'
 import { buildCombatant } from '../../data/battle.js'
 import { petDailyCoins } from '../../utils/petUtils.js'
 import { gradeUpCost, upgradeBlock, MAX_GRADE } from '../../utils/petGrade.js'
@@ -117,6 +120,8 @@ const { syncRosterRow } = useRosterSync()
 const { toast } = useToast()
 const { confirm } = useConfirm()
 const busy = ref(false)
+const fullSkill = ref(false)
+watch(() => props.petId, () => { fullSkill.value = false })
 
 const pdPassive = computed(() => passiveOf({ id: props.petId }))   // passiveOf ใช้ id เป็นกุญแจ
 const pets = computed(() => auth.userData?.pets || [])
@@ -249,6 +254,8 @@ async function evolve() {
 .pd-skill-name { font-weight: 800; color: #6a52b8; }
 .pd-skill.none .pd-skill-name { color: rgba(0,0,0,.45); }
 .pd-skill-desc { font-size: .8rem; color: #434a63; line-height: 1.5; margin-top: 2px; }
+.pd-sup { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-weight: 800; color: #fff; background: var(--accent); vertical-align: middle; }
+.pd-more { margin-top: 4px; min-width: 28px; padding: 1px 9px; border-radius: 999px; border: var(--bw) solid var(--line); background: #fff; color: var(--primary); font: inherit; font-size: .74rem; font-weight: 800; cursor: pointer; }
 
 .pd-bars { display: grid; gap: 7px; }
 .pd-bar { display: grid; grid-template-columns: 62px 1fr 56px; gap: 8px; align-items: center; font-size: .78rem; }

@@ -8,7 +8,7 @@ import { useMembersStore } from '../stores/members.js'
 import { useToast } from './useToast.js'
 import { useAppConfig } from './useAppConfig.js'
 import { simulateBattle } from '../utils/battleEngine.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { rosterOpponents } from '../utils/roster.js'
 import { rankOfScore } from '../utils/newsFeed.js'
 import { useRosterSync } from './useRosterSync.js'
@@ -66,6 +66,9 @@ export function useArena() {
   // ทีมของเรา (activePets slots → battle units)
   const myTeam = computed(() =>
     resolveBattleTeam(auth.userData?.activePets, auth.userData?.pets))
+  // 🎗️ ช่องซัพพอร์ต — ว่าง = null (ไม่เติมให้) · ฝั่งคู่ต่อสู้มากับ opp.support (roster sp)
+  const mySupport = computed(() =>
+    resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets))
 
   // พลังทีมเรา — ฐานของทั้งการจ่ายเหรียญและการเล็งบอท
   const myPower = computed(() => teamPower(myTeam.value))
@@ -186,7 +189,7 @@ export function useArena() {
     }
     // เอฟเฟกต์ประจำสัปดาห์ — เช็คเวลาหมดตอนกดจริง (ไม่ใช่ค่าที่ค้างบนจอ)
     const weekly = activeWeekly(rawConfig.value?.pvpWeekly, Date.now())
-    const result = simulateBattle(myTeam.value, oppTeam, Date.now(), { weekly: weekly?.id })
+    const result = simulateBattle(myTeam.value, oppTeam, Date.now(), { weekly: weekly?.id, supA: mySupport.value, supB: opp?.support || null })
     const won = result.winner === 'A'
     const { ok, delta, coin, newRating } = await applyResult(opp, won)
     // เขียนผลไม่สำเร็จ → toast error + ไม่โชว์ replay (เหมือน useFarm/useDaily)
@@ -196,6 +199,7 @@ export function useArena() {
     const from = newRating - delta
     return {
       result, playerTeam: myTeam.value, botTeam: oppTeam, won, opp,
+      playerSupport: mySupport.value, botSupport: opp?.support || null,
       // จอผลโชว์ ±แต้มตัวใหญ่ + เก่า → ใหม่ · loss = ตั๋วใช้ยาแก้แพ้ของตานี้ (ปิดจอ = ทิ้ง)
       rating: { from, to: from + delta, delta },
       loss: won ? null : { from, to: from + delta, season: currentSeasonId() },
@@ -218,10 +222,10 @@ export function useArena() {
     if (!tutorial.value) return null
     const seed = hashStr(`${auth.currentUser?.uid || ''}|tut|${Date.now()}`)
     const opp = rookieBot(myTeam.value, rating.value, seed, rawConfig.value?.gachaEvent)
-    const result = simulateBattle(myTeam.value, opp.team, Date.now())
+    const result = simulateBattle(myTeam.value, opp.team, Date.now(), { supA: mySupport.value })
     const no = tutorialNo.value
     return {
-      result, playerTeam: myTeam.value, botTeam: opp.team, won: result.winner === 'A', opp,
+      result, playerTeam: myTeam.value, botTeam: opp.team, won: result.winner === 'A', opp, playerSupport: mySupport.value,
       vsLabel: `${TUT_EVENT.name} ${no}/${TUT_FIGHTS} · VS หุ่นซ้อม`,
       winText: 'ชนะ!', loseText: 'แพ้ ไม่เป็นไร ซ้อมอยู่',
       tutorial: { no, of: TUT_FIGHTS, guide: guideOf(no), picks: TUT_LEGENDS.map(id => PETS.find(p => p.id === id)), claimed: null },

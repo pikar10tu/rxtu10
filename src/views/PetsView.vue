@@ -37,11 +37,12 @@
       <div class="pt-grid">
         <button
           v-for="p in shown" :key="p.id"
-          class="pt-cell" :style="{ '--rc': rarityColor(p.rarity) }"
+          class="pt-cell" :class="{ canup: upOk(p) }" :style="{ '--rc': rarityColor(p.rarity) }"
           @click="sel = p.id"
         >
           <span v-if="favSet.has(p.id)" class="pt-cell-fav" aria-label="ตัวโปรด">♥</span>
           <span v-if="p.copies > 0" class="pt-cell-copies">×{{ p.copies }}</span>
+          <span v-if="upOk(p)" class="pt-cell-up" aria-label="อัพขั้นได้">⬆</span>
           <span class="pt-cell-el"><Emoji :char="ELEMENTS[defOf(p.id).element]?.icon || 'el:fist'" /></span>
           <span v-if="balTagOf(p.id)" class="pt-cell-bal" :class="balTagOf(p.id).kind" :title="`ปรับสมดุล: ${balTagOf(p.id).label}`" :aria-label="`ปรับสมดุล: ${balTagOf(p.id).label}`"><Emoji :char="balTagOf(p.id).icon" /></span>
           <span class="pt-cell-emoji"><Emoji :char="p.emoji" /></span>
@@ -86,8 +87,11 @@ import PetFilterBar from '../components/pets/PetFilterBar.vue'
 import { filterPets, sortCollection, DEFAULT_FILTER } from '../utils/petFilter.js'
 import { obtainablePets } from '../utils/petCatalog.js'
 import { useAppConfig } from '../composables/useAppConfig.js'
+import { canUpgrade } from '../utils/petGrade.js'
 
 const authStore = useAuthStore()
+// ⬆ อัพขั้นได้ตอนนี้ (ตัวซ้ำ+เหรียญพอ) — ไฮไลท์ในคลัง (user 30 พ.ย. 2026)
+const upOk = (p) => canUpgrade(p, authStore.userData?.coins || 0)
 const { rawConfig } = useAppConfig()
 // ตัวหารคือ "จำนวนที่หมุนได้จริง" ไม่ใช่ทั้งคลัง — defOf ยังอ่าน PETS เต็มเพราะต้องหาเพ็ทที่ถืออยู่ให้เจอเสมอ
 // ตัวหาร "x/y ชนิด" ต้องเป็น "หาได้จริงตอนนี้" ไม่ใช่ "ตู้ปกติมีอะไร" — เปิดอีเวนต์แล้วหาได้ 33
@@ -181,6 +185,8 @@ const sorted = computed(() => pets.value.slice().sort((a, b) =>
 .pt-grid { gap: 10px; }
 .pt-cell { border: 1.5px solid color-mix(in srgb, var(--rc) 60%, #fff); border-radius: 16px; background: linear-gradient(170deg, color-mix(in srgb, var(--rc) 14%, #fff), #fff 70%); }
 .pt-cell:active { transform: scale(.96); box-shadow: var(--pop); }
+.pt-cell.canup { border-color: var(--mint); box-shadow: 0 0 0 2px var(--mint-light), var(--pop); }
+.pt-cell-up { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); padding: 0 6px; border-radius: 999px; font-size: .7rem; font-weight: 800; line-height: 1.5; color: #fff; background: var(--mint); box-shadow: 0 2px 6px rgba(76,201,160,.45); }
 .pt-cell-emoji { font-size: 2rem; }
 .pt-cell-name { color: var(--ink); }
 .pt-cell-el { background: rgba(255,255,255,.8); }

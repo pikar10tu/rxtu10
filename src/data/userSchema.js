@@ -20,6 +20,7 @@ export const USER_DEFAULTS = {
   coins: 0,
   pets: [],
   activePets: [null, null, null],
+  supportPet: null,    // 🎗️ ช่องซัพพอร์ต (species id) · ว่าง = ไม่มีซัพพอร์ต (30 พ.ย. 2026)
   pvpVictories: 0,
   studentId: null,
   nickname: null,
@@ -210,6 +211,8 @@ export function normalizeUserData(data) {
   const TEAM_SIZE = 3
   d.activePets = (Array.isArray(d.activePets) ? d.activePets : []).slice(0, TEAM_SIZE)
   while (d.activePets.length < TEAM_SIZE) d.activePets.push(null)
+  // ซัพพอร์ตต้องไม่ซ้ำกับตัวบนสนาม — ซ้ำ = ถือว่าว่าง (ตัวบนสนามชนะ)
+  d.supportPet = typeof d.supportPet === 'string' && d.supportPet && !d.activePets.includes(d.supportPet) ? d.supportPet : null
 
   // deep-default nested objects so a missing sub-field can't crash a view
   d.contact   = { ...USER_DEFAULTS.contact,   ...(isObj(data.contact)   ? data.contact   : {}) }

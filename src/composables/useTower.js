@@ -6,7 +6,7 @@ import { useRosterSync } from './useRosterSync.js'
 import { useNewsPost } from './useNewsPost.js'
 import { simulateBattle } from '../utils/battleEngine.js'
 import { getFloorTeam, getTowerBonus, TOWER_MAX, AUTO_CLIMB_MAX, towerNewsFloor } from '../data/towerFloors.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { doc, setDoc, getDoc, increment, writeBatch } from 'firebase/firestore'
 import { db } from '../firebase/config.js'
 import { computeBattleStats } from '../utils/battleStats.js'
@@ -25,6 +25,7 @@ export function useTower() {
   const floor = computed(() => auth.userData?.towerFloor || 1)
   const best  = computed(() => auth.userData?.towerBest || 0)
   const team  = computed(() => resolveBattleTeam(auth.userData?.activePets, auth.userData?.pets))
+  const support = computed(() => resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets))
   const botTeam = computed(() => getFloorTeam(floor.value))
   const bonus = computed(() => getTowerBonus(best.value))
 
@@ -64,8 +65,9 @@ export function useTower() {
     //    (บั๊กจริง 24 ส.ค.: อ่าน botTeam ทีหลังได้ทีมชั้นถัดไป จอ replay วาดศัตรูผิดตัว · CLAUDE.md ข้อ 9)
     const cleared = floor.value
     const players = team.value
+    const sup = support.value
     const bots = botTeam.value
-    const result = simulateBattle(players, bots, Date.now())
+    const result = simulateBattle(players, bots, Date.now(), { supA: sup })
     const won = result.winner === 'A'
     let committed = false
     async function commit() {
@@ -95,7 +97,7 @@ export function useTower() {
       syncRosterRow({ event: (nf && nf !== TOWER_MAX) ? { k: 'tw', v: nf, t: Date.now() } : null })
       if (post100) postNews({ type: 'tower100', icon: '🏰', msg: `${myName()} พิชิตหอคอยชั้น ${TOWER_MAX} สำเร็จ` })
     }
-    return { result, botTeam: bots, playerTeam: players, won, cleared, commit }
+    return { result, botTeam: bots, playerTeam: players, playerSupport: sup, won, cleared, commit }
   }
 
   // รางวัลขั้น (ทุก 10 ชั้น) — รับทุกขั้นที่ถึงแล้วในครั้งเดียว · towerClaims ถูกล้างตอนแอดมินรีเซตหอคอย

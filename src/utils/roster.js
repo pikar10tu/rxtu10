@@ -56,6 +56,13 @@ export function buildRosterRow(u, prev) {
     })
     .filter(Boolean)
     .slice(0, BATTLE_SLOTS)
+  // 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) {i, g} · ว่าง/ซ้ำกับสนาม = null (ไม่เก็บ)
+  let sp = null
+  if (d.supportPet && !tm.some(s => s.i === petSpeciesOf(d.supportPet))) {
+    const inst = pets.find(p => p?.id === d.supportPet || p?.species === d.supportPet)
+    const species = inst ? petSpeciesOf(inst.id || inst.species) : null
+    if (species) sp = { i: species, g: num(inst.grade, 0) }
+  }
 
   // Time Attack: ใส่เฉพาะที่ทำได้จริง — แถวนี้ทุกคนทั้งรุ่นโหลดทุกเซสชัน
   const ta4  = num(d.timeAttack?.best4, 0)
@@ -91,6 +98,7 @@ export function buildRosterRow(u, prev) {
     ps: pvp.seasonId || currentSeasonId(),
     m,
     tm,
+    ...(sp ? { sp } : {}),   // ทุกคนโหลดแถวนี้ — ใส่เฉพาะคนที่มี
     // ร้านตกแต่ง: สีชื่อ/กรอบ/ป้าย/พื้นการ์ดที่ใส่อยู่ (id สั้น) — ใส่เฉพาะเมื่อมี
     ...(cs ? { cs } : {}),
     // 🧍 ตุ๊กตา (รหัสสั้น utils/dollCode.js) — ใส่เฉพาะคนที่เคยแต่ง · ไม่มี = ฝั่งอ่านวาดชุดเริ่มต้น
@@ -241,6 +249,14 @@ export function rosterTeam(row) {
   }, [])
 }
 
+/** แถว roster → ตัวซัพพอร์ต (รูปเดียวกับ rosterTeam) หรือ null */
+export function rosterSupport(row) {
+  const id = petSpeciesOf(row?.sp?.i)
+  if (!id) return null
+  const def = getPetDef(id)
+  return { id, rarity: def.rarity, element: def.element, grade: num(row.sp.g, 0) }
+}
+
 /** คู่ต่อสู้ที่บุกได้ — มีทีม + ไม่ใช่ตัวเอง · team resolve มาให้แล้ว (เหมือนบอท) */
 export function rosterOpponents(rows, meUid) {
   const out = []
@@ -250,7 +266,7 @@ export function rosterOpponents(rows, meUid) {
     // เช็คหลังกู้ species แล้ว — ทีมที่เหลือ 0 ตัวสู้ไม่ได้ (ไฟต์จะจบทันทีแบบไร้ความหมาย)
     const team = rosterTeam(row)
     if (!team.length) continue
-    out.push({ uid, nickname: row.n, rating: num(row.r, PVP_RATING_START), team })
+    out.push({ uid, nickname: row.n, rating: num(row.r, PVP_RATING_START), team, support: rosterSupport(row) })
   }
   return out
 }

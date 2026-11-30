@@ -41,6 +41,7 @@
         </div>
 
         <template v-if="owned.length">
+          <!-- 30 พ.ย. 2026 (user เคาะจากเดโม): ตัวละครยืนลอยไม่อยู่ในกรอบ · ช่องซัพพอร์ต 🎗️ ด้านขวา -->
           <div class="tp-slots">
             <div
               v-for="(id, i) in edit.slots" :key="i"
@@ -51,6 +52,7 @@
               v-on="slotPress[i]"
             >
               <span class="tp-slotno">{{ i + 1 }}</span>
+              <span v-if="id && upOk(id)" class="tp-up" aria-label="อัพขั้นได้">⬆</span>
               <template v-if="id">
                 <!-- รูปใหญ่เต็มการ์ด (WebP 256px ละเอียดพอ) แทน PetThumb ย่อ — user บอก 18 ต.ค. ตัวเล็กไป -->
                 <span class="tp-el"><Emoji :char="ELEMENTS[defOf(id).element]?.icon || 'el:fist'" /></span>
@@ -61,6 +63,23 @@
                   <i v-for="n in 5" :key="n" :class="{ on: n <= (slotPetOf(id).grade || 0) }">★</i>
                 </span>
                 <span v-if="earthTag(i)" class="tp-season"><Emoji :char="earthTag(i).icon" /> {{ earthTag(i).text }}</span>
+              </template>
+              <span v-else class="tp-empty">＋</span>
+              <span v-if="id" class="tp-stand" aria-hidden="true" />
+            </div>
+            <div class="tp-slot tp-sup" :class="{ filled: supId, drop: dropAt === SUP }" :data-slot="SUP" tabindex="0" role="button"
+              :style="supId ? { '--rc': rarityColor(supId) } : null"
+              :aria-label="supId ? `ช่องซัพพอร์ต ${defOf(supId).name} — แตะเพื่อเปลี่ยนตัว` : 'ช่องซัพพอร์ต ว่าง — แตะเพื่อใส่'"
+              v-on="supPress">
+              <span class="tp-slotno tp-supno"><Emoji char="🎗️" /></span>
+              <span v-if="supId && upOk(supId)" class="tp-up" aria-label="อัพขั้นได้">⬆</span>
+              <template v-if="supId">
+                <span class="tp-el"><Emoji :char="ELEMENTS[defOf(supId).element]?.icon || 'el:fist'" /></span>
+                <span class="tp-face"><Emoji :char="defOf(supId).emoji" /></span>
+                <span class="tp-stars" :aria-label="`ขั้น ${slotPetOf(supId).grade || 0} จาก 5`">
+                  <i v-for="n in 5" :key="n" :class="{ on: n <= (slotPetOf(supId).grade || 0) }">★</i>
+                </span>
+                <span class="tp-stand" aria-hidden="true" />
               </template>
               <span v-else class="tp-empty">＋</span>
             </div>
@@ -78,8 +97,8 @@
             <div v-for="(id, i) in edit.slots" :key="i" class="tp-stat">
               <template v-if="id">
                 <div class="tp-stat-name">{{ displayName(id, defOf(id).name, teamNow) }}</div>
-                <div class="tp-stat-row"><span>ATK</span><b>{{ statOf(slotPetOf(id)).atk }}</b></div>
-                <div class="tp-stat-row"><span>HP</span><b>{{ statOf(slotPetOf(id)).hp }}</b></div>
+                <div class="tp-stat-row"><span>ATK</span><b>{{ statOf(slotPetOf(id)).atk }}<i v-if="supAdd" class="tp-plus">+{{ supAdd.atk }}<Emoji :char="defOf(supId).emoji" /></i></b></div>
+                <div class="tp-stat-row"><span>HP</span><b>{{ statOf(slotPetOf(id)).hp }}<i v-if="supAdd" class="tp-plus">+{{ supAdd.hp }}<Emoji :char="defOf(supId).emoji" /></i></b></div>
                 <div class="tp-stat-sk">{{ passiveOf({ id })?.name || 'ไม่มีทักษะ' }} </div>
                 <!-- ขั้นสกิล: Lv.+ขีด 3 ช่อง (สกิลมี 3 ขั้น อัพด้วยหินในดันเจี้ยน) โชว์ที่นี่ที่เดียว · ระบบอัพยังไม่มา = Lv.1 เสมอ · ขั้น 3 = Lv.MAX ขีดเป็นชมพู -->
                 <div v-if="passiveOf({ id })" class="tp-sklv"><b class="tp-lv">{{ SKILL_LV >= SKILL_MAX ? 'Lv.MAX' : 'Lv.' + SKILL_LV }}</b>
@@ -104,7 +123,7 @@
   </Teleport>
 
   <PetPickSheet
-    :open="sheetSlot !== null" :slot-index="sheetSlot ?? 0" :slots="edit.slots" :owned="owned" :favs="favs" :enemies="enemies"
+    :open="sheetSlot !== null" :slot-index="sheetSlot ?? 0" :slots="[...edit.slots, supId]" :owned="owned" :favs="favs" :enemies="enemies" :coins="coins"
     @close="sheetSlot = null" @choose="onChoose" @remove="onRemove" @peek="peekId = $event"
   />
   <PetDetailModal :pet-id="peekId" peek @close="peekId = null" />
@@ -123,7 +142,8 @@ import { computed, ref, watch, onUnmounted } from 'vue'
 import { statOf } from '../../utils/petFilter.js'
 import { useAuthStore } from '../../stores/auth.js'
 import { getPetDef, RARITY, ELEMENTS, passiveOf } from '../../data/index.js'
-import { BATTLE_SLOTS } from '../../data/residence.js'
+import { BATTLE_SLOTS, BATTLE_SUPPORT_SLOT, SUPPORT_SHARE } from '../../data/residence.js'
+import { canUpgrade } from '../../utils/petGrade.js'
 import { toSlots } from '../../utils/teamSlots.js'
 import { removeAt, compact } from '../../utils/slotEdit.js'
 import { seasonOfSlot, degreeFormActive, displayName } from '../../utils/petForms.js'
@@ -172,6 +192,27 @@ watch(viewIds, (ids) => {
 const defOf = (id) => getPetDef(id) || { emoji: '❓', name: '?', rarity: 'common', element: 'scissors' }
 const slotPetOf = (id) => owned.value.find(p => p.id === id) || { id }
 const RANK_LETTER = { common: 'C', rare: 'R', epic: 'E', legendary: 'L' }
+
+// ── 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) — เก็บที่ userData.supportPet (ไม่ผูกกับทีม 1/2/3) · ห้ามซ้ำตัวบนสนาม
+const SUP = BATTLE_SUPPORT_SLOT
+const coins = computed(() => auth.userData?.coins || 0)
+const upOk = (id) => canUpgrade(slotPetOf(id), coins.value)
+const supId = computed(() => {
+  const id = auth.userData?.supportPet
+  return id && ownedIds.value.has(id) && !edit.value.slots.includes(id) ? id : null
+})
+/** ค่าที่ตัวซัพพอร์ตแบ่งให้ทุกตัวบนสนาม — โชว์ต่อท้ายเลขเดิม (+29🐳) · ผลสกิลไม่บวกในหน้านี้ */
+const supAdd = computed(() => {
+  if (!supId.value) return null
+  const s = statOf(slotPetOf(supId.value))
+  return { atk: Math.round(s.atk * SUPPORT_SHARE), hp: Math.round(s.hp * SUPPORT_SHARE) }
+})
+async function saveSupport(id) {
+  const patch = { supportPet: id || null }
+  const ok = await auth.patchUser(patch, patch)
+  if (ok) syncRosterRow()
+  else toast('บันทึกช่องซัพพอร์ตไม่สำเร็จ', 'error')
+}
 const SKILL_LV = 1
 const SKILL_MAX = 3 // สกิลมี 3 ขั้น (Lv1 → Lv2 → Lv.MAX)
 const rarityOf = (id) => slotPetOf(id).rarity || defOf(id).rarity || 'common'
@@ -232,6 +273,26 @@ function setSlots(next) {
 function onChoose(id) {
   const i = sheetSlot.value
   if (i == null) return
+  if (i === SUP) {
+    // ตัวที่อยู่บนสนามย้ายมาเป็นซัพพอร์ต = ออกจากสนาม (ต้องเหลือบนสนามอย่างน้อย 1)
+    const at = edit.value.slots.indexOf(id)
+    if (at >= 0) {
+      if (compact(edit.value.slots).length <= 1) { toast('บนสนามต้องมีอย่างน้อย 1 ตัว', 'info'); return }
+      const next = edit.value.slots.slice(); next[at] = supId.value || null
+      setSlots(next)
+    }
+    sheetSlot.value = null
+    saveSupport(id)
+    return
+  }
+  // ตัวซัพพอร์ตลงสนาม = ช่องซัพพอร์ตได้ตัวเดิมของช่องนี้แทน (สลับกัน)
+  if (id === supId.value) {
+    const next = edit.value.slots.slice(); const old = next[i]; next[i] = id
+    sheetSlot.value = null
+    setSlots(next)
+    saveSupport(old || null)
+    return
+  }
   const next = edit.value.slots.slice()
   const at = next.indexOf(id)
   if (at >= 0) { next[at] = next[i]; next[i] = id } else next[i] = id
@@ -242,6 +303,7 @@ function onRemove() {
   const i = sheetSlot.value
   if (i == null) return
   sheetSlot.value = null
+  if (i === SUP) { saveSupport(null); return }
   setSlots(removeAt({ slots: edit.value.slots, sel: null }, i).slots)
 }
 
@@ -279,6 +341,12 @@ function dragFor(i) {
       ghost?.remove(); ghost = null
       dragFrom.value = null; dropAt.value = null
       if (cancelled || j == null || !edit.value.slots[i]) return
+      if (j === SUP) {
+        if (!supId.value && compact(edit.value.slots).length <= 1) { toast('บนสนามต้องมีอย่างน้อย 1 ตัว', 'info'); return }
+        const next = edit.value.slots.slice(); const moved = next[i]; next[i] = supId.value || null
+        setSlots(next); saveSupport(moved)
+        return
+      }
       const next = edit.value.slots.slice();
       [next[i], next[j]] = [next[j], next[i]]
       setSlots(next)
@@ -292,6 +360,10 @@ const slotPress = Array.from({ length: BATTLE_SLOTS }, (_, i) => pressHandlers({
   onLong: () => { const id = edit.value.slots[i]; if (id) peekId.value = id; else sheetSlot.value = i },
   drag: dragFor(i),
 }))
+const supPress = pressHandlers({
+  onTap: () => { sheetSlot.value = SUP },
+  onLong: () => { if (supId.value) peekId.value = supId.value; else sheetSlot.value = SUP },
+})
 
 // Esc ปิดทีละชั้น — ฟังแบบ capture ให้ได้ก่อนโมดัลการ์ด (ที่ปิดตัวเองอยู่แล้ว) จะได้ไม่ปิดซ้อนสองชั้น
 function onKey(e) {
@@ -331,14 +403,24 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 .tp-foe { position: relative; font-size: 1.35rem; line-height: 1; }
 .tp-foe-el { position: absolute; right: -7px; bottom: -4px; font-size: .7rem; }
 
-.tp-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+.tp-slots { display: grid; grid-template-columns: 1fr 1fr 1fr .8fr; gap: 6px; margin-top: 14px; align-items: end; }
 .tp-slot { position: relative; aspect-ratio: .8; padding: 24px 6px 10px; border-radius: 20px; cursor: pointer; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   border: 2px dashed #b9d7ea; background: rgba(255,255,255,.7); transition: transform .15s, box-shadow .15s, opacity .15s;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.tp-slot.filled { border: 2px solid var(--rc); background:
-  radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rc) 30%, #fff) 0, transparent 62%),
-  linear-gradient(175deg, color-mix(in srgb, var(--rc) 22%, #fff), #fff 78%); box-shadow: var(--pop); }
+/* ตัวลอยไม่มีกรอบ (user 30 พ.ย.) — เงาวงรีใต้เท้าแทนการ์ด · ช่องว่างยังเป็นเส้นประให้รู้ว่าแตะได้ */
+.tp-slot.filled { border: 2px solid transparent; background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--rc) 22%, transparent) 0, transparent 62%); overflow: visible; }
+.tp-stand { position: absolute; left: 50%; bottom: 14%; width: 62%; height: 9%; transform: translateX(-50%); border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(43,53,80,.28), transparent 70%); pointer-events: none; z-index: 0; }
+.tp-face { position: relative; z-index: 1; }
+.tp-up { position: absolute; top: 4px; right: 4px; z-index: 3; padding: 0 6px; border-radius: 999px; font-size: .72rem; font-weight: 800; line-height: 1.5;
+  color: #fff; background: var(--mint); box-shadow: 0 2px 6px rgba(76,201,160,.45); animation: tp-bob 1.6s ease-in-out infinite; }
+@keyframes tp-bob { 50% { transform: translateY(-3px); } }
+.tp-sup { border-color: color-mix(in srgb, var(--accent) 55%, #fff); background: rgba(255,240,246,.6); }
+.tp-sup.filled { background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--accent) 22%, transparent) 0, transparent 62%); }
+.tp-sup .tp-face { font-size: clamp(40px, 12vw, 64px); }
+.tp-supno { background: var(--accent); }
+.tp-plus { font-style: normal; font-weight: 800; color: var(--accent); margin-left: 3px; font-size: .78rem; white-space: nowrap; }
 .tp-slot.pressing { transform: scale(.96); }
 .tp-slot.dragging { opacity: .35; }
 .tp-slot.drop { box-shadow: 0 0 0 3px var(--primary), var(--pop); transform: scale(1.03); }

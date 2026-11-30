@@ -75,7 +75,7 @@ import AutoRepeatBar from '../components/battle/AutoRepeatBar.vue'
 import { useAutoCountdown } from '../composables/useAutoCountdown.js'
 import { PUMPKIN_DUNGEON as D, DUNGEON_BONUS_MULT as BONUS_MULT, DUNGEON_BONUS_RUNS, waveTeam } from '../data/dungeons.js'
 import { simulateBattle } from '../utils/battleEngine.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { getPetDef } from '../data/index.js'
 import { activeEvent, evtOf, EVT_HUNTER_GOAL } from '../utils/event.js'
 import { dunWinsToday, dunReward, bonusLeft, dunWinPatch, tierUnlocked } from '../utils/dungeon.js'
@@ -98,6 +98,7 @@ const wins = computed(() => dunWinsToday(auth.userData, ev, today()))
 const left = computed(() => bonusLeft(wins.value))
 const rewardOf = (t) => dunReward(t, wins.value)
 const team = computed(() => resolveBattleTeam(auth.userData?.activePets, auth.userData?.pets))
+const support = computed(() => resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets))
 const teamFaces = computed(() => team.value.map(p => getPetDef(p.id)?.emoji || '❔'))
 
 const busy = ref(false)
@@ -129,6 +130,7 @@ function waveData(i) {
 function run(tier) {
   if (busy.value || !ev) return
   const players = team.value
+  const sup = support.value
   if (!players.length) { toast('จัดทีมก่อนนะ (อย่างน้อย 1 ตัว)', 'info'); return }
   busy.value = true
   // ซิมทุกด่านล่วงหน้า หยุดที่ด่านแรกที่แพ้ · ⚠️ หยิบรางวัลไว้ตอนนี้ (CLAUDE.md ข้อ 9)
@@ -136,7 +138,7 @@ function run(tier) {
   const seed = Date.now()
   for (let i = 0; i < tier.waves.length; i++) {
     const bots = waveTeam(tier.waves[i])
-    const result = simulateBattle(players, bots, seed + i)
+    const result = simulateBattle(players, bots, seed + i, { supA: sup })
     waves.push({ result, bots })
     if (result.winner !== 'A') break
   }
