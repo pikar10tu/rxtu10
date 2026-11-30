@@ -16,8 +16,12 @@ export function freeSeat(taken) {
 const PARK_TREES = [[30,30],[62,24],[100,42],[40,70],[125,24],[210,30],[250,52],[292,28],[232,74],[282,150],[244,178],[214,168],[104,168],[34,134],[96,182],[292,182],[272,136]]
 const PARK_BENCH = [[120, 76], [200, 76], [120, 126], [200, 126]]
 // ม้านั่งละ 2 ที่ ซ้าย/ขวา · จุดเท้าต่ำกว่ากลางม้านั่งนิดเดียว (ตัวทับม้านั่ง = นั่งอยู่)
-const PARK_SEATS = PARK_BENCH.flatMap(([x, y]) => [[x - 4, y + 3], [x + 4, y + 3]])
-function parkWalkable(x, y) {
+// 🔍 ขยายภาพเดิม K เท่า (1 ธ.ค. user: "ใช้ภาพเดิมแต่ขยายใหญ่ขึ้น" — คนเล็กลงเทียบม้านั่ง แมพกว้าง)
+//    พิกัดอาร์ตข้างบนเป็นหน่วยภาพ 320×200 · พิกัดโลก = หน่วยภาพ × K
+const K = 2
+const PARK_SEATS = PARK_BENCH.flatMap(([x, y]) => [[(x - 4) * K, (y + 3) * K], [(x + 4) * K, (y + 3) * K]])
+function parkWalkable(wx, wy) {
+  const x = wx / K, y = wy / K
   if (x < 8 || x > 312 || y < 12 || y > 192) return false
   if (((x - 160) / 20) ** 2 + ((y - 101) / 13) ** 2 < 1) return false        // อ่างน้ำพุ
   if (((x - 58) / 18) ** 2 + ((y - 160) / 11) ** 2 < 1) return false         // บ่อ
@@ -25,9 +29,10 @@ function parkWalkable(x, y) {
 }
 const DEFAULT_GEO = { w: 160, h: 100, vw: 160, vh: 100, door: DOOR, seats: SEATS, foot: seatFoot }
 export const ZONE_GEO = {
-  forest: { w: 320, h: 200, vw: 224, vh: 140, door: [160, 190], seats: PARK_SEATS, foot: (i) => PARK_SEATS[i], walkable: parkWalkable,
+  // speed: แมพกว้าง เดินเร็วขึ้นหน่อย (ห้องอื่น 45)
+  forest: { w: 320 * K, h: 200 * K, vw: 224, vh: 140, speed: 75, door: [160 * K, 190 * K], seats: PARK_SEATS, foot: (i) => PARK_SEATS[i], walkable: parkWalkable,
             // ไม่มีที่นั่งว่าง = ยืนรอบลานน้ำพุ
-            stand: () => { const a = Math.random() * Math.PI * 2; return [Math.round(160 + Math.cos(a) * 30), Math.round(103 + Math.sin(a) * 20)] } },
+            stand: () => { const a = Math.random() * Math.PI * 2; return [Math.round((160 + Math.cos(a) * 30) * K), Math.round((103 + Math.sin(a) * 20) * K)] } },
 }
 export const geoOf = (z) => ZONE_GEO[z] || DEFAULT_GEO
 export const seatSpot = (z, i) => geoOf(z).foot(i)

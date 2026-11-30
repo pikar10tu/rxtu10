@@ -412,7 +412,7 @@ function animate(obj, pts, done) {
   let i = 1, last = performance.now()
   const step = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now
-    let move = 45 * dt
+    let move = (G.value.speed || 45) * dt
     while (move > 0 && i < pts.length) {
       const [tx, ty] = pts[i], dx = tx - obj.x, dy = ty - obj.y, d = Math.hypot(dx, dy)
       if (d <= move) { obj.x = tx; obj.y = ty; move -= d; i++ } else { obj.x += dx / d * move; obj.y += dy / d * move; move = 0 }
@@ -468,7 +468,7 @@ onMounted(() => { ro = new ResizeObserver(([e]) => { sceneW.value = e.contentRec
 onBeforeUnmount(() => ro?.disconnect())
 const narrow = computed(() => sceneW.value < 440)
 // 🌳 กล้องสวนซูมออก (เห็น 224 แทน 160) ⇒ ย่อตุ๊กตาตามสัดส่วน ให้ขนาดเทียบฉากเท่าห้องเดิม
-const dollScale = computed(() => (narrow.value ? 1 : 1.5) * Math.sqrt(Math.min(1, 160 / G.value.vw)))   // ย่อแค่ครึ่งทาง (ราก) — ย่อเต็มสัดส่วนแล้วตัวเล็กเกินอ่านป้าย
+const dollScale = computed(() => (narrow.value ? 1 : 1.5))
 const STATUS_ICON = { here: '🟢', quiz: '✍️', game: '🎮', deep: '🌙', afk: '💤' }
 // ป้ายสถานะแบบไม่มีอีโมจินำหน้า (อีโมจิวาดด้วย <Emoji> แยก ให้เป็น Fluent เหมือนทั้งเว็บ)
 const stText = (st) => (STATUS_LABEL[st] || STATUS_LABEL.afk).replace(/^\S+\s/, '')
