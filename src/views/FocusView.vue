@@ -277,7 +277,8 @@ import { chime, TRACKS, NOISES, audioState as audio, playTrack, stopTrack, playN
 const ART = Object.fromEntries(Object.entries(import.meta.glob('../assets/focus/*.png', { eager: true, import: 'default' }))
   .map(([k, v]) => [k.split('/').pop().replace('.png', ''), v]))
 // 🌳 สวนสาธารณะ = ห้องหลัก อยู่หน้าสุด (1 ธ.ค. 2026 user · แทนป่าเดิม key เดิม 'forest')
-const ZONES = [{ key: 'forest', label: '🌳 สวนสาธารณะ' }, { key: 'lib', label: '📚 ห้องสมุด' }, { key: 'cafe', label: '☕ คาเฟ่' }, { key: 'ring', label: '🥊 สนามมวย' }]
+// ลำดับห้อง (user 1 ธ.ค.): สวน → คาเฟ่ → ห้องสมุด → สนามมวย
+const ZONES = [{ key: 'forest', label: '🌳 สวนสาธารณะ' }, { key: 'cafe', label: '☕ คาเฟ่' }, { key: 'lib', label: '📚 ห้องสมุด' }, { key: 'ring', label: '🥊 สนามมวย' }]
 const bgOf = (z) => (z === 'forest' ? ART.bg_park : ART['bg_' + z])
 // 🥊 สนามมวย (27 พ.ย.): ไม่มีเคาน์เตอร์/ที่นั่ง · เข้าห้อง = ยืนรอบเวที (SPECTATE) · ชกผ่าน RingLayer
 const NO_DESK = new Set(['ring'])
