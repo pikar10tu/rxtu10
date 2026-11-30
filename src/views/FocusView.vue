@@ -51,6 +51,14 @@
       <div v-for="c in claps" :key="c.id" class="fo-ent fo-clap" :style="entStyle(c.x, c.y, 999)" aria-hidden="true">
         <span class="l"><Emoji char="✋" /></span><span class="r"><Emoji char="✋" /></span><b>แปะ!</b>
       </div>
+      <!-- ⛲ ขอพร (1 ธ.ค. 2026): เดินเข้าใกล้น้ำพุ = ป้ายกลมแบบลูบแมว/ไฮไฟว์ · ยังไม่ขอ = ⛲ · ขอแล้ว = 🔮 เปิดผลดวง -->
+      <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] - 26, 9999)">
+        <button type="button" class="fo-wish" :class="{ done: wished }" :aria-label="wished ? 'ดูดวงวันนี้' : 'ขอพรที่น้ำพุ'" @click.stop="onWish"><Emoji :char="wished ? '🔮' : '⛲'" /></button>
+      </div>
+      <div v-if="wishFx" class="fo-ent fo-wish-fx" :style="entStyle(G.fountain[0], G.fountain[1] - 6, 9999)" aria-hidden="true">
+        <span v-for="n in 8" :key="n" class="sp" :style="{ '--a': n * 45 + 'deg' }"><Emoji char="✨" /></span>
+        <b class="gain"><Emoji char="🪙" /> +{{ wishFx.gain.toLocaleString() }}</b>
+      </div>
       <span v-for="t in taps" :key="t.id" class="fo-tap" :style="{ left: t.x / G.w * 100 + '%', top: t.y / G.h * 100 + '%' }"></span>
       </div>
       <button v-if="G.zooms" type="button" class="fo-zoom" :aria-label="zoomIdx ? 'ซูมออก' : 'ซูมเข้า'" @click.stop="toggleZoom"><Emoji char="🔍" /><b>{{ zoomIdx ? '−' : '+' }}</b></button>
@@ -160,7 +168,8 @@
       </div>
     </Teleport>
 
-    <FeedbackModal v-model="fbOpen" source="focus" placeholder="เจอบั๊กหรืออยากให้ห้องโฟกัสมีอะไรเพิ่ม เล่าได้เลย…" />
+    <HoroSheet v-model:open="horoOpen" />
+  <FeedbackModal v-model="fbOpen" source="focus" placeholder="เจอบั๊กหรืออยากให้ห้องโฟกัสมีอะไรเพิ่ม เล่าได้เลย…" />
 
     <BottomSheet :open="why" icon="🌧️" title="เสียงพื้นหลังช่วยอะไร" @update:open="why = $event">
       <div class="fo-whybox">
@@ -259,6 +268,9 @@ import { useFocusRoom } from '../composables/useFocusRoom.js'
 import { COUNTERS, geoOf, seatSpot, freeSeatOf, standOf } from '../utils/focusLayout.js'
 import { PLE_CC_DATE } from '../firebase/config.js'
 import { dayKey } from '../utils/dailyChallenge.js'
+import { increment } from 'firebase/firestore'
+import HoroSheet from '../components/horo/HoroSheet.vue'
+import { wishedToday, rollWish, wishPatch, WISH_COST } from '../utils/fountainWish.js'
 import { useFocusMode, STATUS_LABEL, fmtClock, COIN_CAP_SECS } from '../composables/useFocusMode.js'
 import { chime, TRACKS, NOISES, audioState as audio, playTrack, stopTrack, playNoise, stopNoise, setVolume, setMuted, setQuiet, stopAll } from '../utils/focusAudio.js'
 
@@ -349,6 +361,33 @@ const zoomIdx = ref((() => { try { return Number(localStorage.getItem(ZOOM_KEY))
 // ตุ๊กตาย่อ/ขยายตามกล้องจริง (user 1 ธ.ค.: "ซูมออกแล้วคนต้องเล็กลง ไม่ใช่ขยายร่าง") · ระยะใกล้ = ขนาดปกติ
 // ป้ายชื่อ/สถานะไม่ย่อ (ตัวหนังสือห้ามต่ำกว่า .7rem)
 const dollZoom = computed(() => (G.value.zooms ? G.value.zooms[G.value.zooms.length - 1] / G.value.vw : 1))
+// ── ⛲ ขอพรที่น้ำพุ (สวนสาธารณะ) ──
+const horoOpen = ref(false)
+const wishFx = ref(null)
+const wished = computed(() => wishedToday(auth.userData, dayKey()))
+const nearFountain = computed(() => {
+  const g = G.value
+  if (!g.fountain || !fm.state.active || peeking.value || me.walking) return false
+  return Math.hypot(me.x - g.fountain[0], (me.y - g.fountain[1]) * 1.4) < g.wishR
+})
+let wishBusy = false
+async function onWish() {
+  if (wished.value) { horoOpen.value = true; return }
+  if (wishBusy) return
+  if ((auth.userData?.coins || 0) < WISH_COST) { toast('ต้องมีอย่างน้อย 1 เหรียญถึงจะขอพรได้', 'info'); return }
+  if (!await confirm('⛲ ขอพรที่น้ำพุ\nใช้ 🪙 1 เหรียญ (วันละครั้ง)')) return
+  wishBusy = true
+  try {
+    const day = dayKey()
+    if (wishedToday(auth.userData, day)) { horoOpen.value = true; return }   // กดซ้อนจากอีกเครื่อง/อีกแท็บ
+    const gain = rollWish()
+    const ok = await auth.patchUser(wishPatch(auth.userData, day, gain), { wishDay: day, wishCoins: gain, coins: increment(gain - WISH_COST) })
+    if (!ok) { toast('ขอพรไม่สำเร็จ ลองใหม่อีกครั้งนะ', 'error'); return }
+    chime('door')
+    wishFx.value = { gain }
+    setTimeout(() => { wishFx.value = null; horoOpen.value = true }, 1400)
+  } finally { wishBusy = false }
+}
 function toggleZoom() { zoomIdx.value = 1 - zoomIdx.value; try { localStorage.setItem(ZOOM_KEY, String(zoomIdx.value)) } catch { /* private mode */ } }
 const G = computed(() => {
   const g = geoOf(viewZone.value)
@@ -862,6 +901,15 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-scene.rg-shake-big { animation: fo-rg-shake-big .6s cubic-bezier(.36,.07,.19,.97); }
 @keyframes fo-rg-shake { 20% { transform: translate(-1.2%, .6%); } 40% { transform: translate(1.2%, -.8%); } 60% { transform: translate(-.8%, .5%); } 80% { transform: translate(.5%, -.3%); } }
 @keyframes fo-rg-shake-big { 10% { transform: translate(-2.4%, 1%) scale(1.04); } 25% { transform: translate(2.2%, -1.4%) scale(1.05); } 40% { transform: translate(-1.6%, 1%) scale(1.03); } 60% { transform: translate(1%, -.6%) scale(1.02); } 80% { transform: translate(-.4%, .3%); } }
+.fo-wish-at { pointer-events: none; }
+.fo-wish { pointer-events: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--pop); font-size: 1.05rem; line-height: 1; cursor: pointer; display: grid; place-items: center; animation: fo-wish-bob 1.4s ease-in-out infinite; }
+.fo-wish.done { background: #f3ecff; }
+@keyframes fo-wish-bob { 50% { transform: translateY(-4px); } }
+.fo-wish-fx { width: 0; height: 0; }
+.fo-wish-fx .sp { position: absolute; left: 0; top: 0; font-size: .9rem; animation: fo-wish-sp 1.2s ease-out forwards; transform: rotate(var(--a)) translateY(0); }
+@keyframes fo-wish-sp { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-46px) scale(1.1); } }
+.fo-wish-fx .gain { position: absolute; left: 0; top: -10px; transform: translateX(-50%); white-space: nowrap; font-size: .95rem; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #8a5a00, 0 0 6px rgba(255,200,60,.9); animation: fo-wish-up 1.4s ease-out forwards; }
+@keyframes fo-wish-up { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -38px); } }
 .fo-zoom { position: absolute; top: 6px; right: 6px; z-index: 1600; display: inline-flex; align-items: center; gap: 1px; height: 32px; padding: 0 9px; border: 0; border-radius: 999px; background: rgba(15,23,42,.45); color: #fff; font: inherit; font-size: .95rem; cursor: pointer; }
 .fo-zoom b { font-size: .95rem; line-height: 1; }
 .fo-world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; transition: transform .18s linear; }

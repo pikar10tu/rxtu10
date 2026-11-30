@@ -36,7 +36,8 @@ const DEFAULT_GEO = { w: 160, h: 100, vw: 160, vh: 100, door: DOOR, seats: SEATS
 export const ZONE_GEO = {
   // speed: แมพกว้าง เดินเร็วขึ้นหน่อย (ห้องอื่น 45)
   // zooms = ความกว้างที่กล้องเห็น (หน่วยโลก) สลับด้วยปุ่ม 🔍 · [0] = ค่าเริ่มต้น (ไกล) · สูงตามสัดส่วนจอ 160:100
-  forest: { w: 320 * K, h: 200 * K, vw: 400, vh: 250, zooms: [400, 288], speed: 75, door: [160 * K, 190 * K], seats: PARK_SEATS, foot: (i) => PARK_SEATS[i], walkable: parkWalkable,
+  // fountain = จุดกลางอ่างน้ำพุ · wishR = เดินเข้าใกล้แค่ไหนถึงขึ้นป้ายขอพร (หน่วยโลก)
+  forest: { w: 320 * K, h: 200 * K, vw: 400, vh: 250, zooms: [400, 288], speed: 75, fountain: [160 * K, 101 * K], wishR: 52 * K, door: [160 * K, 190 * K], seats: PARK_SEATS, foot: (i) => PARK_SEATS[i], walkable: parkWalkable,
             // ไม่มีที่นั่งว่าง = ยืนรอบลานน้ำพุ
             stand: () => { const a = Math.random() * Math.PI * 2; return [Math.round((160 + Math.cos(a) * 30) * K), Math.round((103 + Math.sin(a) * 20) * K)] } },
 }
