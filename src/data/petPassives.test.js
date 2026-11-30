@@ -282,8 +282,8 @@ test('ชื่อพาสสีฟห้ามซ้ำกัน — battleBuf
 
 test('🐹 แฮมสเตอร์: หมัดเปิดตอนเลือดเต็มแรงตามที่ user เคาะ', () => {
   const part = partsOf(PET_PASSIVES.hamster)[0]
-  assert.equal(part.value.pct, 300)   // ขึ้นจาก 200 ตามเมต้าซิม 27 ก.ย. 2026
-  assert.equal(passiveValueAt(part, 3).pct, 420)    // ขั้น 3 = 300 + 60*2
+  assert.equal(part.value.pct, 220)   // 300 → 220 hotfix ธ.ค. 2026 (user เคาะ)
+  assert.equal(passiveValueAt(part, 3).pct, 340)    // ขั้น 3 = 220 + 60*2
 })
 
 test('ทุก effect ที่มีเพ็ทถือจริง ต้องมีป้าย + คำอธิบาย + อยู่ในกลุ่มป้ายสักกลุ่ม', () => {
@@ -370,10 +370,10 @@ test('บาลานซ์รอบ 1 (27 ก.ย. 2026): ค่าขั้น
   assert.equal(v('mammoth', 'armorStack').count, 2)
   assert.deepEqual(v('lion', 'elementTrinity'), { pct: 15, hpPct: 15 })
   assert.deepEqual(v('luna', 'moonPhase'), { dark: 75, half: 200, full: 325 })
-  assert.equal(v('hamster', 'atkWhenFull').pct, 300)
+  assert.equal(v('hamster', 'atkWhenFull').pct, 220)
   assert.equal(v('hedgehog', 'thorns').pct, 60)
-  assert.equal(v('mouse', 'stealStats').pct, 11.2)
+  assert.equal(v('mouse', 'stealStats').pct, 9)
   assert.equal(v('cat', 'cheatDeath').atkPct, 80)
   assert.equal(v('butterfly', 'healLowestAlly').pct, 20)
-  assert.equal(v('turtle', 'teamDamageReduction').pct, 18)
+  assert.equal(v('turtle', 'teamDamageReduction').pct, 22)
 })

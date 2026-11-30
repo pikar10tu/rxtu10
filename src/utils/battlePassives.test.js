@@ -1940,7 +1940,7 @@ test('👾 ไวรัส: ชั้นขึ้นจากหมัดไว�
   assert.equal(psOf(foe).infect.n, 7)               // ไม่จำกัดชั้นแล้ว (29 ก.ย. 2026 แอนตี้ทีมถึก)
 
   const res = runOnHit(foe, 50, mate, [foe], () => 0.99)
-  assert.equal(Math.round(res.pierce), 56)          // 7 ชั้น × 8% ของ atk ไวรัส (100)
+  assert.equal(Math.round(res.pierce), 49)          // 7 ชั้น × 7% ของ atk ไวรัส (100)
   assert.equal(psOf(foe).infect.n, 7)               // เชื้อไม่หายตอนระเบิด
   const burst = res.events.find(e => e.effect === 'infectBurst')
   assert.ok(burst, 'ต้องมี event ระเบิดให้จอเล่า')
@@ -1953,7 +1953,7 @@ test('👾 ไวรัส: ดาเมจเชื้อไม่ถูกห�
   runOnHit(foe, 100, virus, [foe], () => 0.99)      // ชั้นที่ 1
   const res = runOnHit(foe, 100, virus, [foe], () => 0.99)
   assert.ok(res.dmg < 100, 'หมัดหลักต้องถูกลดตามปกติ')
-  assert.equal(Math.round(res.pierce), 8)           // 1 ชั้น × 8% — ไม่โดนลด 90% ด้วย
+  assert.equal(Math.round(res.pierce), 7)           // 1 ชั้น × 7% — ไม่โดนลด 90% ด้วย
 })
 
 test('🦍 กอริลลา: ท้าชนดึงเป้ามาที่ตัวเอง และมาก่อน targetLowest ของกริฟฟิน', () => {
@@ -2027,8 +2027,8 @@ test('🦡 แบดเจอร์: เป้าเลือดสูงสุ�
   const mult = (maxHp) => Math.round(runOnAttack(badger, foe(maxHp), [foe(maxHp)], () => 0.5).atkMult * 100) / 100
   assert.equal(mult(499), 1)
   assert.equal(mult(500), 1)
-  assert.equal(mult(501), 1.5)
-  assert.equal(mult(5000), 1.5)
+  assert.equal(mult(501), 1.65)
+  assert.equal(mult(5000), 1.65)
 })
 
 test('🦡 แบดเจอร์: ทะเบียนต้องไม่มีคีย์ max หลงเหลือ (สัญญาเปลี่ยนแล้วตั้งแต่ 10 ก.ย.)', () => {
@@ -2043,11 +2043,11 @@ test('🦇 ค้างคาว: ทั้งทีมดูดเลือด�
     u('blank', { uid: 'A1', maxHp: 1000, hp: 500 }),
   ]
   applyAuras(team, [])
-  assert.equal(team[0].lifestealPct, 15)
-  assert.equal(team[1].lifestealPct, 15)
+  assert.equal(team[0].lifestealPct, 20)
+  assert.equal(team[1].lifestealPct, 20)
 
   const out = runOnDealt(team[1], team, 100)
-  assert.equal(team[1].hp, 515)                     // 15% ของดาเมจ 100
+  assert.equal(team[1].hp, 520)                     // 20% ของดาเมจ 100
   const e = out.events.find(x => x.effect === 'teamLifesteal')
   assert.ok(e && e.fxKind === 'heal')
   assert.deepEqual(e.targets, ['A1'])
@@ -2109,12 +2109,12 @@ test('🐢 เต่า: ทั้งทีมลดดาเมจ · ตัว
   ]
   applyAuras(team, [])
   // 15% (ขึ้นจาก 10% ตามเมต้าซิม 27 ก.ย. 2026)
-  assert.equal(team[0].teamDrPct, 36)                // เจ้าของ 2 เท่า (18%)
-  assert.equal(team[1].teamDrPct, 18)
+  assert.equal(team[0].teamDrPct, 44)                // เจ้าของ 2 เท่า (22%)
+  assert.equal(team[1].teamDrPct, 22)
 
   const att = u('blank', { uid: 'B0', side: 'B', atk: 100 })
-  assert.equal(Math.round(runOnHit(team[0], 100, att, team, () => 0.99).dmg), 64)
-  assert.equal(Math.round(runOnHit(team[1], 100, att, team, () => 0.99).dmg), 82)
+  assert.equal(Math.round(runOnHit(team[0], 100, att, team, () => 0.99).dmg), 56)
+  assert.equal(Math.round(runOnHit(team[1], 100, att, team, () => 0.99).dmg), 78)
 })
 
 test('🐭 หนู: ขโมยพลังและเลือดจากศัตรูทุกตัวตอนเริ่มไฟต์ · ศัตรูเสียจริง', () => {
@@ -2125,10 +2125,10 @@ test('🐭 หนู: ขโมยพลังและเลือดจาก�
   ]
   runSetup(me, foes)
   // 5% (ขึ้นจาก 3% ตามเมต้าซิม 27 ก.ย. 2026)
-  assert.equal(Math.round(foes[0].atk), 178)        // เสียไป 11.2%
-  assert.equal(Math.round(foes[1].maxHp), 888)
-  assert.equal(Math.round(me[0].atk), 134)          // ได้ 22.4 + 11.2
-  assert.equal(Math.round(me[0].maxHp), 1336)
+  assert.equal(Math.round(foes[0].atk), 182)        // เสียไป 9%
+  assert.equal(Math.round(foes[1].maxHp), 910)
+  assert.equal(Math.round(me[0].atk), 127)          // ได้ 18 + 9
+  assert.equal(Math.round(me[0].maxHp), 1270)
   assert.equal(me[0].hp, me[0].maxHp)               // ได้เลือดมาเต็มก้อนที่ขโมยได้
 })
 
@@ -2149,7 +2149,7 @@ test('🐭 หนู: ขโมยก่อนออร่าเสมอ — �
   const B = [u('blank', { uid: 'B0', side: 'B', atk: 100, maxHp: 1000, hp: 1000 })]
   runSetup(A, B)
   applyAuras(A, B)
-  assert.equal(Math.round(A[0].atk), 128)           // (100 + 11.2) × 1.15 (mouse 5% ↑ / lion 12% ↑ ตามเมต้าซิม 27 ก.ย. 2026)
+  assert.equal(Math.round(A[0].atk), 125)           // (100 + 9) × 1.15 (mouse 5% ↑ / lion 12% ↑ ตามเมต้าซิม 27 ก.ย. 2026)
 })
 
 test('🦄 ยูนิคอร์น: ตีแล้วฟื้นเพื่อนที่บอบช้ำสุดตามดาเมจจริง (ไม่ใช่ต้นรอบอีกแล้ว)', () => {
@@ -2214,14 +2214,14 @@ test('👾 ไวรัส: pierceHits แตกชั้นละก้อน �
 })
 
 test('👾 ไวรัส: ปัดเศษแบบสะสม — ทุกชั้นต้องรวมได้เท่ายอดเดิมแม้หารไม่ลงตัว', () => {
-  const virus = u('virus', { uid: 'A0', atk: 33, hp: 1000 })     // 8% ของ 33 = 2.64 ต่อชั้น
+  const virus = u('virus', { uid: 'A0', atk: 33, hp: 1000 })     // 7% ของ 33 = 2.31 ต่อชั้น
   const foe   = u('panda', { uid: 'B0', side: 'B', element: 'paper', atk: 10, maxHp: 9000, hp: 9000 })
   for (let i = 0; i < 5; i++) runOnHit(foe, 10, virus, [foe], () => 0.99)
   const res = runOnHit(foe, 10, virus, [foe], () => 0.99)
   const burst = res.events.find(e => e.effect === 'infectBurst')
   assert.equal(burst.hits.length, 5)
   assert.equal(burst.hits.reduce((s, n) => s + n, 0), burst.amount)
-  assert.equal(burst.amount, Math.round(33 * 0.08 * 5))           // 13.2 → 13
+  assert.equal(burst.amount, Math.round(33 * 0.07 * 5))           // 11.55 → 12
 })
 
 test('👾 ไวรัส: ยังไม่ติดเชื้อ = ไม่มี pierceHits ให้ใบ attack แบก (จอไม่ต้องเด้งอะไรเลย)', () => {
@@ -2344,8 +2344,8 @@ test('👾 ไวรัส: แปะเชื้อแล้วเป้าร�
   const sp = r1.events.find(e => e.effect === 'infectSplash')
   assert.ok(sp, 'ต้องมี event infectSplash')
   assert.deepEqual(sp.targets, ['B1'])
-  assert.equal(sp.amounts.B1, 8)                  // 1 ชั้น × 8% ของ atk 100
-  assert.equal(b1.hp, 992)
+  assert.equal(sp.amounts.B1, 7)                  // 1 ชั้น × 7% ของ atk 100
+  assert.equal(b1.hp, 993)
   assert.equal(sp.hpMap.B1, 99)
   assert.equal(r1.pierce, 0, 'เป้าหลักหมัดแรกยังไม่ติดเชื้อ = ไม่มีดาเมจเชื้อ')
   assert.deepEqual(r1.splash, [b1])

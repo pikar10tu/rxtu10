@@ -65,13 +65,13 @@ test('👤 เนเมซิส: ซ่อนขณะเพื่อนคร�
   assert.deepEqual(targetableFoes([nem]).map(u => u.uid), ['B0'])
 })
 
-test('🤖 โรบอท: เลือด +20% · ATK −15% · หมัดสายเดิมเบาลงสะสม', () => {
+test('🤖 โรบอท: เลือด +20% · ATK ไม่ลดแล้ว (hotfix ธ.ค. 2026) · หมัดสายเดิมเบาลงสะสม', () => {
   const robo = [{ id: 'robot', rarity: 'legendary', element: 'paper', grade: 3 }]
   const plain = [{ id: 'blank', rarity: 'legendary', element: 'paper', grade: 3 }]
   const foe = [{ id: 'blank', rarity: 'legendary', element: 'paper', grade: 3 }]
   const r1 = simulateBattle(robo, foe, 5), r0 = simulateBattle(plain, foe, 5)
   assert.ok(Math.abs(r1.base.A0.maxHp / r0.base.A0.maxHp - 1.2) < 0.02, 'เลือดสูงสุด +20% (เลขบนการ์ดปัดเป็นจำนวนเต็ม)')
-  assert.ok(r1.base.A0.atk < r0.base.A0.atk, 'ATK ลด')
+  assert.equal(r1.base.A0.atk, r0.base.A0.atk, 'ATK เท่าเดิม')
   // หมัดของศัตรูใส่โรบอท: เทียบกับไฟต์ปกติ seed เดียวกัน หมัดที่ 2 ต้องเบากว่าหมัดที่ 1 ราว 10% (variance คนละหมัด) — เช็คแนวโน้มรวม
   const hitsOn = (r) => r.log.filter(e => e.t === 'attack' && e.target === 'A0' && !e.sub).map(e => e.dmg)
   const a = hitsOn(r1), b = hitsOn(r0)
