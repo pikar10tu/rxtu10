@@ -67,6 +67,8 @@
               <span v-else class="tp-empty">＋</span>
               <span v-if="id" class="tp-stand" aria-hidden="true" />
             </div>
+            <!-- เส้นแบ่งทีมหลัก | ซัพพอร์ต (user 30 พ.ย.) -->
+            <span class="tp-div" aria-hidden="true" />
             <div class="tp-slot tp-sup" :class="{ filled: supId, drop: dropAt === SUP }" :data-slot="SUP" tabindex="0" role="button"
               :style="supId ? { '--rc': rarityColor(supId) } : null"
               :aria-label="supId ? `ช่องซัพพอร์ต ${defOf(supId).name} — แตะเพื่อเปลี่ยนตัว` : 'ช่องซัพพอร์ต ว่าง — แตะเพื่อใส่'"
@@ -404,7 +406,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 .tp-foe { position: relative; font-size: 1.35rem; line-height: 1; }
 .tp-foe-el { position: absolute; right: -7px; bottom: -4px; font-size: .7rem; }
 
-.tp-slots { display: grid; grid-template-columns: 1fr 1fr 1fr .8fr; gap: 6px; margin-top: 14px; align-items: end; }
+/* 3 ช่องหลัก | เส้นแบ่ง | ซัพพอร์ต — ทุกช่องสูงเท่ากัน (stretch) ⇒ เงาใต้เท้าอยู่ระดับเดียวกัน */
+.tp-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 2px minmax(0, .8fr); gap: 6px; margin-top: 14px; align-items: stretch; }
+.tp-div { align-self: center; height: 72%; border-left: 2px dashed color-mix(in srgb, var(--accent) 55%, #fff); }
 .tp-slot { position: relative; aspect-ratio: .8; padding: 24px 6px 10px; border-radius: 20px; cursor: pointer; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   border: 2px dashed #b9d7ea; background: rgba(255,255,255,.7); transition: transform .15s, box-shadow .15s, opacity .15s;
@@ -417,9 +421,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 .tp-up { position: absolute; top: 4px; right: 4px; z-index: 3; padding: 0 6px; border-radius: 999px; font-size: .72rem; font-weight: 800; line-height: 1.5;
   color: #fff; background: var(--mint); box-shadow: 0 2px 6px rgba(76,201,160,.45); animation: tp-bob 1.6s ease-in-out infinite; }
 @keyframes tp-bob { 50% { transform: translateY(-3px); } }
-.tp-sup { border-color: color-mix(in srgb, var(--accent) 55%, #fff); background: rgba(255,240,246,.6); }
+.tp-sup { aspect-ratio: auto; border-color: color-mix(in srgb, var(--accent) 55%, #fff); background: rgba(255,240,246,.6); }
 .tp-sup.filled { background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--accent) 22%, transparent) 0, transparent 62%); }
-.tp-sup .tp-face { font-size: clamp(40px, 12vw, 64px); }
+.tp-sup .tp-face { font-size: clamp(46px, 13.5vw, 74px); }
 .tp-supno { background: var(--accent); }
 .tp-plus { font-style: normal; font-weight: 800; color: var(--accent); margin-left: 3px; font-size: .78rem; white-space: nowrap; }
 .tp-slot.pressing { transform: scale(.96); }
