@@ -33,6 +33,7 @@
       <div class="ph-hero-top"><b>ทีมของฉัน</b></div>
       <div class="ph-team">
         <span v-for="(e, i) in teamEmojis" :key="i" class="ph-team-pet" :class="{ empty: !e }"><Emoji v-if="e" :char="e" /><template v-else>＋</template></span>
+        <span class="ph-team-pet sup" :class="{ empty: !supEmoji }" title="ซัพพอร์ต"><Emoji v-if="supEmoji" :char="supEmoji" /><template v-else>🎗️</template></span>
       </div>
       <div class="ph-stats">
         <span><b>{{ petCount }}</b> ตัว</span>
@@ -90,7 +91,7 @@ import { useAppConfig } from '../composables/useAppConfig.js'
 import { useNavDots } from '../composables/useNavDots.js'
 import { useExpedition } from '../composables/useExpedition.js'
 import { expeditionState } from '../utils/expedition.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { getPetDef } from '../data/index.js'
 import { BATTLE_SLOTS } from '../data/residence.js'
 import { activeEvent } from '../utils/event.js'
@@ -135,6 +136,7 @@ const towerNext = computed(() => towerBonusGain(towerBest.value + 1, towerBest.v
 const dungeonOpen = activeEvent()?.id === PUMPKIN_DUNGEON.ev
 // การ์ดหัว
 const team = computed(() => resolveBattleTeam(authStore.userData?.activePets, authStore.userData?.pets))
+const supEmoji = computed(() => getPetDef(resolveSupport(authStore.userData?.supportPet, authStore.userData?.pets, (authStore.userData?.activePets || []))?.id)?.emoji || null)
 const teamEmojis = computed(() => Array.from({ length: BATTLE_SLOTS }, (_, i) => getPetDef(team.value[i]?.id)?.emoji || null))
 const petCount = computed(() => (authStore.userData?.pets || []).length)
 const legendCount = computed(() => (authStore.userData?.pets || []).filter(p => p?.rarity === 'legendary').length)
@@ -206,6 +208,7 @@ const expState = computed(() => expeditionState(exp.value, now.value))
 .ph-hero-go { font-size: .74rem; font-weight: 700; color: #6246b8; }
 .ph-team { display: flex; justify-content: center; gap: 10px; margin: 12px 0; }
 .ph-team-pet { width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center; font-size: 2.1rem; background: #fff; box-shadow: var(--pop); }
+.ph-team-pet.sup { width: 50px; height: 50px; align-self: center; font-size: 1.6rem; outline: 2px solid #f6b3cf; }
 .ph-team-pet.empty { background: rgba(255,255,255,.6); border: 2px dashed #c9b8f4; box-shadow: none; color: #b9a6ef; font-size: 1.3rem; }
 .ph-stats { display: flex; justify-content: center; gap: 14px; font-size: .74rem; color: var(--muted); }
 .ph-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }

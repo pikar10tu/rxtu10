@@ -258,18 +258,21 @@ function bestIds() {
   const power = (p) => { const c = combatStats({ id: p.id, rarity: p.rarity || defOf(p.id).rarity, element: defOf(p.id).element, grade: p.grade || 0 }); return c.atk * c.maxHp }
   const seen = new Map()
   for (const p of owned.value) { const v = power(p); if (!seen.has(p.id) || v > seen.get(p.id)) seen.set(p.id, v) }
-  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, BATTLE_SLOTS).map(([id]) => id)
+  return [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, BATTLE_SLOTS + 1).map(([id]) => id)
 }
-function autoTeam() {
-  const ids = bestIds()
-  if (ids.length) setSlots(toSlots(ids, BATTLE_SLOTS))
+async function autoTeam() {
+  const all = bestIds()
+  const ids = all.slice(0, BATTLE_SLOTS)
+  if (!ids.length) return
+  await setSlots(toSlots(ids, BATTLE_SLOTS))
+  saveSupport(all[BATTLE_SLOTS] || null)   // 🎗️ ตัวที่แรงอันดับถัดไป → ช่องซัพพอร์ต
 }
 watch(shown, (o) => { if (o && owned.value.length && !viewIds.value.length) autoTeam() })
 
 function setSlots(next) {
   const before = compact(edit.value.slots).join()
   edit.value = { slots: next }
-  if (compact(next).join() !== before) save(compact(next))
+  if (compact(next).join() !== before) return save(compact(next))
 }
 
 // เลือกจากหน้าต่าง: ตัวที่อยู่ช่องอื่นแล้ว = สลับช่องกัน · ตัวใหม่ = แทนตัวเดิม (ตัวเดิมออกจากทีม)
