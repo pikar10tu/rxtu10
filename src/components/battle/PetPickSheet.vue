@@ -61,7 +61,7 @@
             </div>
             <div class="pps-cmp-act">
               <button type="button" class="pps-cancel" @click="picked = null">ยกเลิก</button>
-              <button type="button" class="pps-ok" @click="confirmPick">{{ slots.indexOf(picked) >= 0 ? 'สลับช่องกัน' : 'ใส่ทีม' }}</button>
+              <button type="button" class="pps-ok" @click="confirmPick">{{ isSup ? 'ใส่ช่องซัพพอร์ต' : slots.indexOf(picked) >= 0 ? 'สลับช่องกัน' : 'ใส่ทีม' }}</button>
             </div>
           </div>
         </div>
