@@ -53,6 +53,7 @@
       </div>
       <span v-for="t in taps" :key="t.id" class="fo-tap" :style="{ left: t.x / G.w * 100 + '%', top: t.y / G.h * 100 + '%' }"></span>
       </div>
+      <button v-if="G.zooms" type="button" class="fo-zoom" :aria-label="zoomIdx ? 'ซูมออก' : 'ซูมเข้า'" @click.stop="toggleZoom"><Emoji char="🔍" /><b>{{ zoomIdx ? '−' : '+' }}</b></button>
       <!-- แถบย้ายห้องอยู่นอกโลก (ไม่เลื่อนตามกล้อง) -->
       <div class="fo-zsw" @click.stop>
         <button type="button" aria-label="โซนก่อนหน้า" @click="stepZone(-1)">‹</button>
@@ -342,7 +343,16 @@ const eqCache = {}
 const eqOf = (code) => (code ? (eqCache[code] ||= (decodeDoll(code) || DEFAULT_EQ)) : DEFAULT_EQ)
 const me = reactive({ x: geoOf(fm.state.zone).door[0], y: geoOf(fm.state.zone).door[1], seat: -1, walking: false })
 // ── 🎥 กล้อง: ห้องที่โลกใหญ่กว่าจอ (สวน) ตามตัวเรา · ยังไม่เข้าห้อง/แอบดู = เล็งกลางโลก ──
-const G = computed(() => geoOf(viewZone.value))
+// 🔍 ซูม 2 ระยะ (1 ธ.ค. user) — จำในเครื่อง · ห้องที่ไม่มี zooms ไม่มีปุ่ม
+const ZOOM_KEY = 'rxtu.focus.zoom'
+const zoomIdx = ref((() => { try { return Number(localStorage.getItem(ZOOM_KEY)) === 1 ? 1 : 0 } catch { return 0 } })())
+function toggleZoom() { zoomIdx.value = 1 - zoomIdx.value; try { localStorage.setItem(ZOOM_KEY, String(zoomIdx.value)) } catch { /* private mode */ } }
+const G = computed(() => {
+  const g = geoOf(viewZone.value)
+  if (!g.zooms) return g
+  const vw = g.zooms[zoomIdx.value] || g.vw
+  return { ...g, vw, vh: vw * 100 / 160 }
+})
 const cam = computed(() => {
   const g = G.value
   if (g.vw >= g.w && g.vh >= g.h) return { x: 0, y: 0 }
@@ -849,6 +859,8 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-scene.rg-shake-big { animation: fo-rg-shake-big .6s cubic-bezier(.36,.07,.19,.97); }
 @keyframes fo-rg-shake { 20% { transform: translate(-1.2%, .6%); } 40% { transform: translate(1.2%, -.8%); } 60% { transform: translate(-.8%, .5%); } 80% { transform: translate(.5%, -.3%); } }
 @keyframes fo-rg-shake-big { 10% { transform: translate(-2.4%, 1%) scale(1.04); } 25% { transform: translate(2.2%, -1.4%) scale(1.05); } 40% { transform: translate(-1.6%, 1%) scale(1.03); } 60% { transform: translate(1%, -.6%) scale(1.02); } 80% { transform: translate(-.4%, .3%); } }
+.fo-zoom { position: absolute; top: 6px; right: 6px; z-index: 1600; display: inline-flex; align-items: center; gap: 1px; height: 32px; padding: 0 9px; border: 0; border-radius: 999px; background: rgba(15,23,42,.45); color: #fff; font: inherit; font-size: .95rem; cursor: pointer; }
+.fo-zoom b { font-size: .95rem; line-height: 1; }
 .fo-world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; transition: transform .18s linear; }
 .fo-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .fo-ent { position: absolute; transform: translate(-50%, -100%); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
