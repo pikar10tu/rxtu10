@@ -13,7 +13,7 @@
 
 
     <!-- ฉาก -->
-    <div ref="sceneEl" class="fo-scene" :class="['tod-' + tod, 'z-' + viewZone]" @click="onFloor">
+    <div ref="sceneEl" class="fo-scene" :class="['tod-' + tod, 'z-' + viewZone]" :style="{ '--zs': dollZoom }" @click="onFloor">
       <!-- 🌳 โลกของห้อง (1 ธ.ค. 2026): สวนใหญ่กว่าจอ = เลื่อนตามกล้อง · ห้องอื่นโลกเท่าจอ (ไม่มีกล้อง) -->
       <div class="fo-world" :style="worldStyle">
       <img class="fo-bg" :src="bgOf(viewZone)" alt="" draggable="false">
@@ -346,6 +346,9 @@ const me = reactive({ x: geoOf(fm.state.zone).door[0], y: geoOf(fm.state.zone).d
 // 🔍 ซูม 2 ระยะ (1 ธ.ค. user) — จำในเครื่อง · ห้องที่ไม่มี zooms ไม่มีปุ่ม
 const ZOOM_KEY = 'rxtu.focus.zoom'
 const zoomIdx = ref((() => { try { return Number(localStorage.getItem(ZOOM_KEY)) === 1 ? 1 : 0 } catch { return 0 } })())
+// ตุ๊กตาย่อ/ขยายตามกล้องจริง (user 1 ธ.ค.: "ซูมออกแล้วคนต้องเล็กลง ไม่ใช่ขยายร่าง") · ระยะใกล้ = ขนาดปกติ
+// ป้ายชื่อ/สถานะไม่ย่อ (ตัวหนังสือห้ามต่ำกว่า .7rem)
+const dollZoom = computed(() => (G.value.zooms ? G.value.zooms[G.value.zooms.length - 1] / G.value.vw : 1))
 function toggleZoom() { zoomIdx.value = 1 - zoomIdx.value; try { localStorage.setItem(ZOOM_KEY, String(zoomIdx.value)) } catch { /* private mode */ } }
 const G = computed(() => {
   const g = geoOf(viewZone.value)
@@ -842,7 +845,7 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-rh.slam { animation: fo-rh-slam .28s cubic-bezier(.3,1.8,.5,1); }
 @keyframes fo-rh-think { to { transform: rotate(12deg) scale(.9); } }
 @keyframes fo-rh-slam { 0% { transform: scale(2.4) translateY(-30%); opacity: 0; } 100% { transform: scale(1); } }
-.fo-doll { position: relative; }
+.fo-doll { position: relative; zoom: var(--zs, 1); }
 .fo-daze { position: absolute; left: 50%; top: 0; z-index: 2; font-size: 1.3rem; line-height: 1; pointer-events: none; transform: translate(-50%, -70%) rotate(var(--dr, 0rad)); animation: fo-daze-spin 1.8s ease-out forwards; }
 @keyframes fo-daze-spin { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .fo-av.rg-white .fo-doll { filter: brightness(0) invert(1); }
