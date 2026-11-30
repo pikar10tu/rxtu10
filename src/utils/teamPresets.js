@@ -12,7 +12,22 @@ export function readPresets(userData, owned = null, slots = 3) {
   const raw = Array.isArray(tp) ? tp : (tp && typeof tp === 'object' ? Array.from({ length: PRESET_COUNT }, (_, i) => tp[i] ?? tp[String(i)]) : [])
   const idx = Number.isInteger(userData?.teamPresetIdx) && userData.teamPresetIdx >= 0 && userData.teamPresetIdx < PRESET_COUNT ? userData.teamPresetIdx : 0
   const presets = Array.from({ length: PRESET_COUNT }, (_, i) => clean(i === idx ? userData?.activePets : raw[i], owned, slots))
-  return { presets, idx }
+  // 🎗️ ซัพพอร์ตแยกตามทีม (user 30 พ.ย. 2026) — ชุดที่ใช้อยู่ = supportPet เสมอ (เหมือน activePets)
+  //    ตัวที่ไม่มีแล้ว/ซ้ำกับตัวบนสนามของชุดนั้น = ว่าง
+  const ts = userData?.teamSupports && typeof userData.teamSupports === 'object' ? userData.teamSupports : {}
+  const supports = presets.map((ids, i) => {
+    const id = i === idx ? userData?.supportPet : (ts[i] ?? ts[String(i)])
+    return typeof id === 'string' && id && (!owned || owned.has(id)) && !ids.includes(id) ? id : null
+  })
+  return { presets, idx, supports }
+}
+
+const supDoc = (supports) => Object.fromEntries((supports || []).map((id, i) => [String(i), id || null]))
+
+/** ตั้งซัพพอร์ตของชุด i → patch · ถ้าเป็นชุดที่ใช้อยู่ supportPet เปลี่ยนตาม */
+export function editSupportPatch(state, i, id) {
+  const supports = (state.supports || []).map((s, j) => (j === i ? (id || null) : s))
+  return i === state.idx ? { supportPet: id || null, teamSupports: supDoc(supports) } : { teamSupports: supDoc(supports) }
 }
 
 // Firestore เก็บ array ซ้อน array ไม่ได้ ⇒ เก็บเป็น map {"0":[..],"1":[..],"2":[..]}
@@ -26,5 +41,6 @@ export function editPresetPatch(state, i, ids) {
 
 /** สลับไปใช้ชุด i */
 export function usePresetPatch(state, i) {
-  return { activePets: state.presets[i].slice(), teamPresetIdx: i, teamPresets: toDoc(state.presets) }
+  return { activePets: state.presets[i].slice(), teamPresetIdx: i, teamPresets: toDoc(state.presets),
+    supportPet: state.supports?.[i] || null, teamSupports: supDoc(state.supports) }
 }

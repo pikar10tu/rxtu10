@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readPresets, editPresetPatch, usePresetPatch } from './teamPresets.js'
+import { readPresets, editPresetPatch, usePresetPatch, editSupportPatch } from './teamPresets.js'
+
+test('🎗️ ซัพพอร์ตแยกตามทีม: ชุดที่ใช้ = supportPet · ชุดอื่นจาก teamSupports · ซ้ำตัวบนสนาม = ว่าง', () => {
+  const s = readPresets({ activePets: ['a'], supportPet: 'w', teamPresets: { 1: ['b'], 2: ['c'] }, teamSupports: { 1: 'x', 2: 'c' } })
+  assert.deepEqual(s.supports, ['w', 'x', null])
+  assert.deepEqual(editSupportPatch(s, 1, 'y'), { teamSupports: { 0: 'w', 1: 'y', 2: null } })
+  assert.equal(editSupportPatch(s, 0, null).supportPet, null)
+  const p = usePresetPatch(s, 1)
+  assert.equal(p.supportPet, 'x')
+  assert.deepEqual(p.teamSupports, { 0: 'w', 1: 'x', 2: null })
+})
 
 test('ยังไม่เคยมีชุด → ชุด 1 = ทีมปัจจุบัน', () => {
   const s = readPresets({ activePets: ['a', 'b'] })

@@ -20,7 +20,8 @@ export const USER_DEFAULTS = {
   coins: 0,
   pets: [],
   activePets: [null, null, null],
-  supportPet: null,    // 🎗️ ช่องซัพพอร์ต (species id) · ว่าง = ไม่มีซัพพอร์ต (30 พ.ย. 2026)
+  supportPet: null,    // 🎗️ ช่องซัพพอร์ตของทีมที่ใช้อยู่ (species id) · ว่าง = ไม่มีซัพพอร์ต (30 พ.ย. 2026)
+  teamSupports: {},     // ซัพพอร์ตของทีม 1/2/3 {"0": id|null} (utils/teamPresets.js)
   pvpVictories: 0,
   studentId: null,
   nickname: null,

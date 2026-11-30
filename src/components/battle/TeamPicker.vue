@@ -148,7 +148,7 @@ import { toSlots } from '../../utils/teamSlots.js'
 import { removeAt, compact } from '../../utils/slotEdit.js'
 import { seasonOfSlot, degreeFormActive, displayName } from '../../utils/petForms.js'
 import { teamSynergy } from '../../utils/teamSynergy.js'
-import { readPresets, editPresetPatch, usePresetPatch } from '../../utils/teamPresets.js'
+import { readPresets, editPresetPatch, usePresetPatch, editSupportPatch } from '../../utils/teamPresets.js'
 import { combatStats } from '../../data/petPower.js'
 
 const props = defineProps({
@@ -193,13 +193,13 @@ const defOf = (id) => getPetDef(id) || { emoji: '❓', name: '?', rarity: 'commo
 const slotPetOf = (id) => owned.value.find(p => p.id === id) || { id }
 const RANK_LETTER = { common: 'C', rare: 'R', epic: 'E', legendary: 'L' }
 
-// ── 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) — เก็บที่ userData.supportPet (ไม่ผูกกับทีม 1/2/3) · ห้ามซ้ำตัวบนสนาม
+// ── 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) — แยกตามทีม 1/2/3 (teamSupports · ชุดที่ใช้ = supportPet) · ห้ามซ้ำตัวบนสนาม
 const SUP = BATTLE_SUPPORT_SLOT
 const coins = computed(() => auth.userData?.coins || 0)
 const upOk = (id) => canUpgrade(slotPetOf(id), coins.value)
 const supId = computed(() => {
-  const id = auth.userData?.supportPet
-  return id && ownedIds.value.has(id) && !edit.value.slots.includes(id) ? id : null
+  const id = presets.value.supports?.[viewIdx.value]
+  return id && !edit.value.slots.includes(id) ? id : null
 })
 /** ค่าที่ตัวซัพพอร์ตแบ่งให้ทุกตัวบนสนาม — โชว์ต่อท้ายเลขเดิม (+29🐳) · ผลสกิลไม่บวกในหน้านี้ */
 const supAdd = computed(() => {
@@ -208,9 +208,9 @@ const supAdd = computed(() => {
   return { atk: Math.round(s.atk * SUPPORT_SHARE), hp: Math.round(s.hp * SUPPORT_SHARE) }
 })
 async function saveSupport(id) {
-  const patch = { supportPet: id || null }
+  const patch = editSupportPatch(presets.value, viewIdx.value, id)
   const ok = await auth.patchUser(patch, patch)
-  if (ok) syncRosterRow()
+  if (ok && 'supportPet' in patch) syncRosterRow()
   else toast('บันทึกช่องซัพพอร์ตไม่สำเร็จ', 'error')
 }
 const SKILL_LV = 1
@@ -236,7 +236,8 @@ function earthTag(i) {
 async function save(next) {
   let patch = editPresetPatch(presets.value, viewIdx.value, next)
   // แก้ทีมที่เปิดดูอยู่ (มีเพ็ท) = ทีมนี้คือทีมที่ใช้ทันที
-  if (next.length && viewIdx.value !== presets.value.idx) patch = { ...patch, activePets: next.slice(), teamPresetIdx: viewIdx.value }
+  if (next.length && viewIdx.value !== presets.value.idx) patch = { ...patch, activePets: next.slice(), teamPresetIdx: viewIdx.value, supportPet: presets.value.supports?.[viewIdx.value] || null,
+    teamSupports: editSupportPatch(presets.value, -1, null).teamSupports }   // เก็บซัพพอร์ตของทีมเดิมไว้ก่อนสลับ
   await auth.patchUser(patch, patch)
   if (patch.activePets) syncRosterRow()   // ทีมที่ใช้เปลี่ยน → คู่ต่อสู้ใน Arena ต้องเห็นทีมใหม่
 }
