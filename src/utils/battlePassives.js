@@ -8,6 +8,7 @@
 import { PET_PASSIVES, passiveValueAt, partsAt, partAt, partWithEffect } from '../data/petPassives.js'
 import { degreeFormActive, seasonOfSlot } from './petForms.js'
 import { applyStatus, cleanseOne, cleanseAll, canHeal, debuffCount } from './battleStatus.js'
+import { STATUSES } from '../data/statuses.js'
 
 export const passiveFor = (unit) => PET_PASSIVES[unit?.id] || null
 
@@ -172,10 +173,12 @@ export function applyForms(team) {
  * ใส่ aura ของทีมหนึ่งลงบนทีมตัวเอง + ผลข้ามฝั่ง (enemyVuln) ลงบนศัตรู
  * ⚠️ ต้องเรียกให้ครบทั้งสองฝั่ง "ก่อน" หมัดแรก และเรียกครั้งเดียวเท่านั้น
  */
-export function applyAuras(team, foes) {
-  const ids = new Set(alive(team).map(u => u.id))
+export function applyAuras(team, foes, support = null) {
+  // 🎗️ ซัพพอร์ต (30 พ.ย. 2026): นับเป็น "คนในทีม" สำหรับคู่หู (แมวน้ำ↔คุณวาฬ) เฉพาะตัวที่มีป้ายซัพพอร์ต
+  const sup = supportActive(support)
+  const ids = new Set([...alive(team).map(u => u.id), ...(sup ? [sup.id] : [])])
   const out = []
-  for (const u of team) {
+  for (const u of sup ? [...team, sup] : team) {
     const p = passiveFor(u)
     for (const part of partsAt(p, 'aura')) {
       const v = valOf(part, u)
@@ -206,7 +209,7 @@ export function applyAuras(team, foes) {
           // (ของเดิม teamAtkPerElement บัฟ *ทั้งทีม* โดยคูณตามจำนวนเพื่อนสายนั้น ⇒ ยิ่งกองยิ่งบาน)
           for (const t of team) if (t.element === v.element) t.atk *= (1 + v.pct / 100)
           // 🌕 หมาป่าเดียวดาย: ทั้งทีมมีแค่หมาป่าตัวนี้ตัวเดียว ⇒ +120% พลังโจมตีและเลือดสูงสุด (กิมมิคลับ ไม่อยู่ในคำอธิบาย)
-          if (team.length === 1 && u.id === 'wolf') {
+          if (team.length === 1 && u.id === 'wolf' && !u.bench) {
             u.atk *= 2.2; u.maxHp *= 2.2; u.hp = u.maxHp
             e.lone = true; e.name = 'หมาป่าเดียวดาย'; e.icon = '🌕'
           }
@@ -235,7 +238,7 @@ export function applyAuras(team, foes) {
           break
         case 'teamDamageReduction':
           for (const t of team) t.teamDrPct = (t.teamDrPct || 0) + v.pct
-          u.teamDrPct = (u.teamDrPct || 0) + v.pct      // เจ้าของได้อีกรอบ = 2 เท่า (user เคาะ 3 ก.ย.)
+          if (!u.bench) u.teamDrPct = (u.teamDrPct || 0) + v.pct      // เจ้าของได้อีกรอบ = 2 เท่า (user เคาะ 3 ก.ย.) · อยู่ช่องซัพพอร์ต = ไม่มีตัวให้ลด
           break
         case 'rarityBoost':
           // ☀️ ขั้นบันไดตามระดับ (27 ก.ย. 2026) — ตัวที่ "นับเป็น" ระดับนั้น (เอิร์ธร่างองศา = common) · ซอลเองไม่ได้
@@ -309,8 +312,10 @@ export function runOnStart(team, foes) {
         const burn = {}
         if (v.burn > 0) for (const t of targets) {
           if (t.hp <= 0) continue
-          const r = applyStatus(t, 'burn', { n: v.burn, from: u })
-          if (r.ok) burn[t.uid] = { n: r.n, inst: r.inst }
+          for (let k = 0; k < Math.max(1, v.stacks || 1); k++) {
+            const r = applyStatus(t, 'burn', { n: v.burn, from: u })
+            if (r.ok) burn[t.uid] = { n: r.n, inst: r.inst }
+          }
         }
         out.push(ev(u, p, part, { targets: targets.map(t => t.uid), amount: Math.round(dmg), fxKind: 'damage',
           ...(Object.keys(burn).length ? { statusId: 'burn', burn } : {}) }))
@@ -331,9 +336,10 @@ export function runOnStart(team, foes) {
  *  hook บอกแค่ "ผลนี้มีอายุเท่ารอบหนึ่ง" (มุมผู้เล่น: ต้นรอบใหม่กอริลลาท้าชนอีกครั้ง) ส่วนคนอ่านค่าจริงคือ
  *  `tauntTargetOf()` ที่ตัวเลือกเป้าของเอนจินเรียกก่อนสุ่ม และ `runOnHit` ที่หักดาเมจเมื่อ forced = true
  *  🔴 ห้ามเติมเคส `taunt` ลงลูปข้างล่างเพื่อ "ให้ครบ" — มันจะกลายเป็น event ซ้ำที่ไม่มีผลอะไรทุกต้นรอบ */
-export function runOnRound(team) {
+export function runOnRound(team, support = null) {
   const out = []
-  for (const u of alive(team)) {
+  const sup = supportActive(support)
+  for (const u of sup ? [...alive(team), sup] : alive(team)) {
     // ☀️ ฤดูร้อนจากจบรอบก่อน มีผลทั้งรอบนี้ แล้วหมดอายุ (จบรอบนี้ถ้า Earth ยังอยู่จะตั้งใหม่)
     { const st = psOf(u); st.hotActive = st.hotNext || 0; st.hotNext = 0 }
     const p = passiveFor(u)
@@ -604,6 +610,18 @@ export function runOnAttack(att, target, foes, rand, attTeam = null) {
         }
         break
       // 🔴 healOnAttack ก็ hook: 'onAttack' ในข้อมูล แต่คำนวณใน runOnDealt (ข้างล่างนี้) — ดูคอมเมนต์ที่นั่น
+      case 'predator': {
+        // 🦖 (30 พ.ย. 2026) แปะ 🥀 อ่อนแรงก่อน แล้วนับ "ชนิด" สถานะร้ายบนเป้า ⇒ หมัดแรกได้อย่างน้อย +pct%
+        //    ไวรัสกี่ชั้น = 1 ชนิด (debuffCount นับชนิด) · บอสกันอ่อนแรงได้ = นับเท่าที่ติดจริง
+        const tg = res.target
+        if (!tg) break
+        const r = applyStatus(tg, 'weaken', { n: STATUSES.weaken.turns, from: att })
+        const n = debuffCount(tg)
+        if (n > 0) res.atkMult *= 1 + v.pct * n / 100
+        res.events.push(ev(att, p, part, { targets: [tg.uid], amount: n, fxKind: 'debuff',
+          ...(r.ok ? { statusId: 'weaken', status: { [tg.uid]: { n: r.n, inst: r.inst } } } : {}) }))
+        break
+      }
       case 'hunt': {
         // 🦖 ทุกหมัดที่ตี +pct% ของ atk ฐาน (หลัง aura, จับไว้ตอน initHunt) บวกเพิ่มเสมอ ไม่เซ็ตทับ
         // ⇒ ไม่ลบผลของขโมยสเตตัส/ฤดูร้อน/บัฟอื่นที่แตะ att.atk ไปก่อนหน้านี้แล้ว · ไม่มีเพดาน (บาลานซ์ 27 ก.ย. 2026)
@@ -919,7 +937,12 @@ export function runOnHit(defender, dmg, attacker, team, rand, forced = false) {
 /** @param {object|null} attacker  ผู้สังหาร ถ้ารู้ (เอนจินส่งมาจาก strike()) — null ถ้าตายจากออร่า/หนาม/สถานะ
  *    ⚠️ ใช้เพื่อคำนวณหมัดสวนของฟีนิกซ์เท่านั้น (out.counter) — เอนจินเป็นคนยิงจริงผ่าน strike() แบบ sub
  *    ห้ามให้ผลอื่นในฟังก์ชันนี้ขึ้นกับ attacker เพราะ hook นี้ต้องทำงานได้แม้ไม่รู้ผู้สังหาร */
-export function runOnDeath(unit, team, attacker = null) {
+/** 🎗️ ตัวซัพพอร์ตที่สกิลทำงานได้ (มีป้าย support) · ไม่มีป้าย = ให้แค่ค่าพลัง ⇒ null */
+export function supportActive(support) {
+  return support && PET_PASSIVES[support.id]?.support ? support : null
+}
+
+export function runOnDeath(unit, team, attacker = null, support = null) {
   const out = { prevented: false, events: [] }
   const p = passiveFor(unit)
   // onDeath มี part เดียวโดยธรรมชาติ: กันตายได้ครั้งเดียวต่อการตายหนึ่งครั้ง
@@ -984,7 +1007,8 @@ export function runOnDeath(unit, team, attacker = null) {
   }
 
   // 2) ของเพื่อน — genie กันเพื่อนตาย 1 ครั้ง
-  for (const g of alive(team)) {
+  { const sup = supportActive(support)
+  for (const g of sup ? [...alive(team), sup] : alive(team)) {
     if (g === unit) continue
     const gp = passiveFor(g)
     const gpart = partsAt(gp, 'onDeath').find(x => x.effect === 'saveAlly')
@@ -995,7 +1019,7 @@ export function runOnDeath(unit, team, attacker = null) {
     out.prevented = true
     out.events.push(ev(g, gp, gpart, { targets: [unit.uid], hpPct: 1, fxKind: 'save' }))
     break
-  }
+  } }
 
   // 3) ตายจริง (ไม่มีใครกันไว้) — 🎃 มอนฟักทองดันเจี้ยน: ฟื้นเลือดเพื่อนที่ยังอยู่ทุกตัว
   //    ไม่ดึง rand() ⇒ ไฟต์ที่ไม่มีมอนนี้ลำดับสุ่มเท่าเดิมเป๊ะ

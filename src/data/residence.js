@@ -65,6 +65,9 @@ export const residenceDailyIncome  = (level) => getTier(level).dailyIncome
 export const residencePlots        = (level) => getTier(level).plots
 // ทีมต่อสู้ = 3 ช่องคงที่ทุกเลเวลบ้าน (เลิกเป็น perk บ้าน) — source เดียวคือ BATTLE_SLOTS
 export const BATTLE_SLOTS = 3
+// 🎗️ ช่องซัพพอร์ต (30 พ.ย. 2026) — ช่องที่ 4 ไม่ลงสนาม · index ของมันใน uid = BATTLE_SLOTS (A3/B3)
+export const BATTLE_SUPPORT_SLOT = BATTLE_SLOTS
+export const SUPPORT_SHARE = 0.15   // ให้เพื่อนบนสนาม 15% ของ ATK/เลือดของตัวเอง (user เคาะ)
 export const residenceEggSlots     = (level) => getTier(level).eggSlots
 export const residenceMarketOpen   = (level) => getTier(level).marketUnlocked
 

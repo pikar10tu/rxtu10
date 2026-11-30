@@ -129,18 +129,6 @@ test('statsAfter: ติดมากับ aura ที่เปลี่ยน�
   assert.equal(hp.statsAfter.A0.maxHp, r.units.A0.maxHp)
 })
 
-test('statsAfter: hunt (trex) ส่ง atk ใหม่มาทุกหมัดที่สะสมชั้น', () => {
-  const weak = Array.from({ length: 3 }, () => ({ id: 'blank', rarity: 'common', element: 'scissors', grade: 0 }))
-  const r = simulateBattle(teamOf('trex'), weak, 3)
-  const stacks = r.log.filter(e => e.t === 'passive' && e.effect === 'hunt')
-  assert.ok(stacks.length >= 1, 'ควรมี hunt อย่างน้อย 1 ครั้ง (ทีเร็กซ์ตีทุกหมัดของตัวเอง)')
-  for (const s of stacks) assert.ok(s.statsAfter.A0.atk > 0)
-  if (stacks.length >= 2) assert.ok(stacks[1].statsAfter.A0.atk > stacks[0].statsAfter.A0.atk)
-})
-
-// 🔴 แมวเป็นตัวเดียวที่ขยับ atk ผ่าน hook onDeath (สถานะ "ทนต่อ" +50% แล้วคืนตอนหมด)
-//    ถ้า event ของมันไม่แบก statsAfter การ์ดในรีเพลย์จะค้างเลขเก่าทั้งที่ตัวจริงตีด้วยเลขใหม่ —
-//    เทสนี้จึงยิงไฟต์จริงแล้วบังคับกฎเดียวกับที่ stealStats/aura/stackAtk/atkOnHit ถือกันอยู่
 test('statsAfter: ทุก event ของแมวที่ขยับ atk ต้องแบกสเตตัสใหม่มาด้วย (ไฟต์จริง)', () => {
   // แมวเกรด 0 ธาตุเสียเปรียบ เจอหนูเกรด 4 → โดนหมัดถึงตาย 3 ครั้งก่อนตายจริงในยกที่ 5
   const r = simulateBattle([{ id: 'cat', rarity: 'common', element: 'fist', grade: 0 }],

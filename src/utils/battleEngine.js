@@ -12,6 +12,7 @@ import {
 } from './battlePassives.js'
 import { PET_PASSIVES, partWithEffect, passiveValueAt } from '../data/petPassives.js'
 import { STATUSES } from '../data/statuses.js'
+import { BATTLE_SUPPORT_SLOT, SUPPORT_SHARE } from '../data/residence.js'
 import { applyStatus, isImmune, consumeSkip, consumeBlessShield, turnEndTicks, statusAtkMult, statusDmgTakenMult, canHeal, clearOnDeath } from './battleStatus.js'
 
 // mulberry32 — RNG เดียวกับ sim
@@ -54,6 +55,22 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   }
   const A = (teamA || []).map((p, i) => build(p, i, 'A'))
   const B = (teamB || []).map((p, i) => build(p, i, 'B'))
+  // 🎗️ ช่องซัพพอร์ต (user เคาะ 30 พ.ย. 2026) — opts.supA / opts.supB = เพ็ท 1 ตัว ไม่ลงสนาม (bench)
+  //    ① ให้ทุกตัวบนสนามได้ +SUPPORT_SHARE ของ ATK/เลือดสูงสุดของตัวมันเอง · คิดครั้งเดียวก่อนสกิลทุกตัว แล้วฟิก
+  //    ② สกิลทำงานจากช่องนี้เฉพาะตัวที่มีป้าย support (aura / ต้นรอบ / กันเพื่อนตาย) — ดู supportActive()
+  //    ไม่อยู่ใน A/B ⇒ ไม่โดนเลือกเป็นเป้า ไม่นับแพ้ชนะ ไม่นับครบ 3 สายของสิงโต ไม่ได้บัฟจากโซล
+  const mkSup = (p, side) => {
+    if (!p?.id) return null
+    const u = build(p, BATTLE_SUPPORT_SLOT, side)
+    u.bench = true
+    return u
+  }
+  const supA = mkSup(opts.supA, 'A'), supB = mkSup(opts.supB, 'B')
+  const share = (team, s) => {
+    if (!s) return
+    for (const u of team) { u.atk += s.atk * SUPPORT_SHARE; u.maxHp += s.maxHp * SUPPORT_SHARE; u.hp = u.maxHp }
+  }
+  share(A, supA); share(B, supB)
   // เลขตั้งต้นบนการ์ด = หลังตัวคูณประจำสัปดาห์ แต่ก่อนสกิลทุกตัว — UI บวกส่วนต่างของ statsAfter ต่อจากนี้
   // (เดิม UI คำนวณเองจาก buildCombatant ⇒ PvP สัปดาห์ที่คูณ atk/hp เลขบนการ์ดผิดทั้งไฟต์)
   const base = statsSnapshot(A, B)
@@ -73,7 +90,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   applyForms(A); applyForms(B)   // ร่างพิเศษตามองค์ประกอบทีม (🌍 องศา) — ต้องก่อน setup/aura
   // setup ต้องมาก่อน aura — stealStats เปลี่ยนเลขดิบที่ออร่าจะไปคูณต่อ
   for (const e of [...runSetup(A, B), ...runSetup(B, A)]) log.push(e)
-  const auraEvents = [...applyAuras(A, B), ...applyAuras(B, A)]
+  const auraEvents = [...applyAuras(A, B, supA), ...applyAuras(B, A, supB)]
   for (const e of auraEvents) log.push(e)
   // 🦖 hunt (ทีเร็กซ์) ต้องจับฐาน atk "หลัง" aura ทั้งหมด — ไม่งั้นซอล/สิงโต/วาฬที่คูณ atk ทีหลัง
   //    จะไม่ถูกนับรวมในฐานของชั้นที่สะสมทั้งไฟต์ (ดู initHunt ใน battlePassives.js)
@@ -241,7 +258,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     if (st._deathDone) return false
     const unitTeam = unit.side === 'A' ? A : B
     const killerTeam = killer.side === 'A' ? A : B
-    const d = runOnDeath(unit, unitTeam, killer)
+    const d = runOnDeath(unit, unitTeam, killer, unit.side === 'A' ? supA : supB)
     for (const e of d.events) log.push(e)
     // 🔑 ห้าม return ตอน prevented เฉยๆ — หมัดสวนของฟีนิกซ์ต้องยิงแม้ prevented=true (revive คือกรณีนั้นเป๊ะ)
     //    ตรงกับโค้ดเดิมใน strike(): `if (d.prevented) dead=false` แล้วเช็ค d.counter แยกเป็นคนละ if
@@ -482,7 +499,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   const startRound = () => {
     round++; log.push({ t: 'round', n: round })
     // 🛸 ครบ {hits} รอบนับจากตอนดูด = ปล่อย + ตกกระแทก
-    for (const e of [...runOnRound(A), ...runOnRound(B)]) log.push(e)
+    for (const e of [...runOnRound(A, supA), ...runOnRound(B, supB)]) log.push(e)
     pending = new Set([...A, ...B].filter(u => u.hp > 0).map(u => u.uid))
   }
   const endRoundIfDone = () => {
@@ -622,5 +639,8 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   else winner = hpPctA >= hpPctB ? 'A' : 'B'
 
   log.push({ t: 'end', winner, rounds: round, hpPctA, hpPctB })
-  return { winner, rounds: round, log, units, base }
+  // support: ไว้ให้จอวาดตัวซัพพอร์ต (uid A3/B3 โผล่ใน log เป็นเจ้าของสกิลได้)
+  const support = {}
+  for (const s of [supA, supB]) if (s) support[s.uid] = { id: s.id, side: s.side, atk: Math.round(s.atk), maxHp: Math.round(s.maxHp) }
+  return { winner, rounds: round, log, units, base, support }
 }
