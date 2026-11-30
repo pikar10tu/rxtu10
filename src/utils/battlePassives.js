@@ -618,8 +618,10 @@ export function runOnAttack(att, target, foes, rand, attTeam = null) {
         const r = applyStatus(tg, 'weaken', { n: STATUSES.weaken.turns, from: att })
         const n = debuffCount(tg)
         if (n > 0) res.atkMult *= 1 + v.pct * n / 100
-        res.events.push(ev(att, p, part, { targets: [tg.uid], amount: n, fxKind: 'debuff',
-          ...(r.ok ? { statusId: 'weaken', status: { [tg.uid]: { n: r.n, inst: r.inst } } } : {}) }))
+        // ป้าย 🥀 บนการ์ดเป้า: จอวาดสถานะจาก effect 'statusApply' เท่านั้น (แพทเทิร์นเดียวกับ 👻 แบร่)
+        if (r.ok) res.events.push(ev(att, p, part, { effect: 'statusApply', statusId: 'weaken', targets: [tg.uid],
+          stacks: { [tg.uid]: r.n }, inst: { [tg.uid]: r.inst }, fxKind: 'debuff' }))
+        if (n > 0) res.events.push(ev(att, p, part, { targets: [tg.uid], amount: n, fxKind: 'buff' }))
         break
       }
       case 'hunt': {

@@ -423,6 +423,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKey, true))
 @keyframes tp-bob { 50% { transform: translateY(-3px); } }
 .tp-sup { aspect-ratio: auto; border-color: color-mix(in srgb, var(--accent) 55%, #fff); background: rgba(255,240,246,.6); }
 .tp-sup.filled { background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--accent) 22%, transparent) 0, transparent 62%); }
+/* ช่องซัพพอร์ตแคบ — ดาวเรียงแนวนอนใต้ตัว ไม่เกยหาง/เส้นแบ่ง (user 30 พ.ย.) */
+.tp-sup .tp-stars { right: auto; left: 50%; bottom: 4px; transform: translateX(-50%); flex-direction: row; font-size: .7rem; }
 .tp-sup .tp-face { font-size: clamp(46px, 13.5vw, 74px); }
 .tp-supno { background: var(--accent); }
 .tp-plus { font-style: normal; font-weight: 800; color: var(--accent); margin-left: 3px; font-size: .78rem; white-space: nowrap; }

@@ -63,8 +63,9 @@ test('🦖 ทีเร็กซ์: ตีแล้วเป้าติดอ�
   const r = simulateBattle([pet('trex', { grade: 0 })], [pet('blank'), pet('blank')], 11)
   const first = r.log.find(e => e.t === 'passive' && e.uid === 'A0' && e.effect === 'predator')
   assert.ok(first, 'ต้องมี event predator')
-  assert.equal(first.statusId, 'weaken')
   assert.equal(first.amount, 1, 'หมัดแรก = อ่อนแรง 1 ชนิด')
+  const ap = r.log.find(e => e.t === 'passive' && e.uid === 'A0' && e.effect === 'statusApply' && e.statusId === 'weaken')
+  assert.ok(ap && ap.stacks, 'ต้องมี statusApply weaken ให้จอแปะป้าย 🥀')
 })
 
 test('🔥 บาฮามุท: เริ่มเกมติดลุกไหม้ 2 ขั้น', () => {
