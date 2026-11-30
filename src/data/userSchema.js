@@ -18,6 +18,8 @@ export const USER_DEFAULTS = {
   photoMini: null,     // ตัวจิ๋วของ customPhoto — ตัวเดียวที่ขี่ไปกับ roster ได้ (utils/photo.js)
   photoMiniSize: null, // ขนาดของตัวจิ๋ว (px) — ต่างจาก MINI_SIZE = รุ่นเก่า หน้าฉันสร้างใหม่ให้
   coins: 0,
+  wishDay: null,       // ⛲ วันที่ขอพรที่น้ำพุล่าสุด (dayKey) · utils/fountainWish.js
+  wishCoins: 0,        // เงินที่ได้จากการขอพรครั้งล่าสุด
   pets: [],
   activePets: [null, null, null],
   supportPet: null,    // 🎗️ ช่องซัพพอร์ตของทีมที่ใช้อยู่ (species id) · ว่าง = ไม่มีซัพพอร์ต (30 พ.ย. 2026)

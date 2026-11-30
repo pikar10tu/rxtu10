@@ -13,8 +13,10 @@
 
 
     <!-- ฉาก -->
-    <div ref="sceneEl" class="fo-scene" :class="['tod-' + tod, 'z-' + viewZone]" @click="onFloor">
-      <img class="fo-bg" :src="ART['bg_' + viewZone]" alt="" draggable="false">
+    <div ref="sceneEl" class="fo-scene" :class="['tod-' + tod, 'z-' + viewZone]" :style="{ '--zs': dollZoom }" @click="onFloor">
+      <!-- 🌳 โลกของห้อง (1 ธ.ค. 2026): สวนใหญ่กว่าจอ = เลื่อนตามกล้อง · ห้องอื่นโลกเท่าจอ (ไม่มีกล้อง) -->
+      <div class="fo-world" :style="worldStyle">
+      <img class="fo-bg" :src="bgOf(viewZone)" alt="" draggable="false">
       <div class="fo-tint"></div>
       <!-- 📅 ปฏิทินฉีกนับวันสอบ CC2 (เฉพาะห้องสมุด) — เข้าห้องแล้วหน้าเมื่อวานฉีกปลิวออก -->
       <div v-if="viewZone === 'lib'" class="fo-cal" :aria-label="`อีก ${daysLeft} วันสอบ CC2`" role="img">
@@ -23,11 +25,6 @@
       </div>
       <!-- ☕ เคาน์เตอร์คาเฟ่ → เลี้ยงกาแฟผู้พัฒนา (27 พ.ย. 2026) -->
       <button v-if="viewZone === 'cafe'" type="button" class="fo-coffee" aria-label="เคาน์เตอร์คาเฟ่ เลี้ยงกาแฟผู้พัฒนา" @click.stop="openCoffee"><span><Emoji char="☕" /></span></button>
-      <div class="fo-zsw" @click.stop>
-        <button type="button" aria-label="โซนก่อนหน้า" @click="stepZone(-1)">‹</button>
-        <span>{{ ZONES[ZI].label }} <small>{{ headIn(viewZone) }}/{{ ROOM_CAP }}</small></span>
-        <button type="button" aria-label="โซนถัดไป" @click="stepZone(1)">›</button>
-      </div>
       <div v-for="(c, i) in zoneCounters(viewZone)" :key="'c' + i" class="fo-ent fo-desk" :style="entStyle(c[0], c[1], c[1] + 8.4)">
         <img :src="ART['desk_' + viewZone]" alt="" draggable="false">
       </div>
@@ -51,6 +48,26 @@
         <span v-for="c in coins" :key="c.id" class="fo-coin"><Emoji char="🪙" />+{{ c.v }}</span>
         <div class="fo-doll" :style="dollTf(room.myUid())"><span v-if="ringFx.daze[room.myUid()]" class="fo-daze" :style="dazeTf(room.myUid())"><Emoji char="💫" /></span><DollFigure :eq="myEq" :scale="dollScale" label="อวาตาร์ของฉัน" /></div>
       </div>
+      <div v-for="c in claps" :key="c.id" class="fo-ent fo-clap" :style="entStyle(c.x, c.y, 999)" aria-hidden="true">
+        <span class="l"><Emoji char="✋" /></span><span class="r"><Emoji char="✋" /></span><b>แปะ!</b>
+      </div>
+      <!-- ⛲ ขอพร (1 ธ.ค. 2026): เดินเข้าใกล้น้ำพุ = ป้ายกลมแบบลูบแมว/ไฮไฟว์ · ยังไม่ขอ = ⛲ · ขอแล้ว = 🔮 เปิดผลดวง -->
+      <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] - 26, 9999)">
+        <button type="button" class="fo-wish" :class="{ done: wished }" :aria-label="wished ? 'ดูดวงวันนี้' : 'ขอพรที่น้ำพุ'" @click.stop="onWish"><Emoji :char="wished ? '🔮' : '⛲'" /></button>
+      </div>
+      <div v-if="wishFx" class="fo-ent fo-wish-fx" :style="entStyle(G.fountain[0], G.fountain[1] - 6, 9999)" aria-hidden="true">
+        <span v-for="n in 8" :key="n" class="sp" :style="{ '--a': n * 45 + 'deg' }"><Emoji char="✨" /></span>
+        <b class="gain"><Emoji char="🪙" /> +{{ wishFx.gain.toLocaleString() }}</b>
+      </div>
+      <span v-for="t in taps" :key="t.id" class="fo-tap" :style="{ left: t.x / G.w * 100 + '%', top: t.y / G.h * 100 + '%' }"></span>
+      </div>
+      <button v-if="G.zooms" type="button" class="fo-zoom" :aria-label="zoomIdx ? 'ซูมออก' : 'ซูมเข้า'" @click.stop="toggleZoom"><Emoji char="🔍" /><b>{{ zoomIdx ? '−' : '+' }}</b></button>
+      <!-- แถบย้ายห้องอยู่นอกโลก (ไม่เลื่อนตามกล้อง) -->
+      <div class="fo-zsw" @click.stop>
+        <button type="button" aria-label="โซนก่อนหน้า" @click="stepZone(-1)">‹</button>
+        <span>{{ ZONES[ZI].label }} <small>{{ headIn(viewZone) }}/{{ ROOM_CAP }}</small></span>
+        <button type="button" aria-label="โซนถัดไป" @click="stepZone(1)">›</button>
+      </div>
       <!-- ดูห้องอื่นอยู่ = แค่ดู · จะย้ายต้องกดปุ่มนี้ (หน้าตาเดียวกับปุ่มเริ่มโฟกัส · อยู่ห้องนี้แล้วหาย) -->
       <div v-if="peeking" class="fo-join" @click.stop>
         <p>{{ others.length ? `${others.length} คนอยู่ในห้อง` : 'ยังไม่มีใครในห้องนี้' }}</p>
@@ -63,11 +80,8 @@
         <small>อ่านหนังสือเพื่อสร้างรายได้ตามระดับที่อยู่ของคุณ<br>ตอนนี้ +{{ rateNow }} เหรียญ/วิ<template v-if="FEST_X > 1"> (×2 ถึง 31 ธ.ค.)</template></small>
       </div>
       <RingLayer v-if="viewZone === 'ring'" :me="fm.state.active && !peeking ? me : null" :my-name="myName" :scene-el="sceneEl" :doll-of="ringDoll" :away-of="ringAway" @goto="ringGoto" @place="ringPlace" />
-      <FocusSceneFx v-if="!saver" ref="sfx" :zone="viewZone" :me="fm.state.active && !peeking ? { x: me.x, y: me.y } : null" @tod="tod = $event" />
-      <div v-for="c in claps" :key="c.id" class="fo-ent fo-clap" :style="entStyle(c.x, c.y, 999)" aria-hidden="true">
-        <span class="l"><Emoji char="✋" /></span><span class="r"><Emoji char="✋" /></span><b>แปะ!</b>
-      </div>
-      <span v-for="t in taps" :key="t.id" class="fo-tap" :style="{ left: t.x / 1.6 + '%', top: t.y + '%' }"></span>
+      <!-- สวนใหม่ไม่ใช้เอฟเฟกต์ป่าเดิม (ดาว/แมว/หิ่งห้อยวางตามพิกัด 160×100 ของฉากป่า) · ยังต้อง mount ไว้เพราะคุมกลางวัน/กลางคืน -->
+      <FocusSceneFx v-if="!saver" ref="sfx" :zone="viewZone === 'forest' ? 'park' : viewZone" :me="fm.state.active && !peeking && viewZone !== 'forest' ? { x: me.x, y: me.y } : null" @tod="tod = $event" />
 
       <!-- แชทแบบเกมออนไลน์ยุคก่อน: มุมซ้ายล่าง ข้อความใหม่อยู่ล่างสุด เก่าดันหายไป · แตะเพื่อเลื่อนอ่านย้อน 50 ข้อความ -->
       <!-- ข้อความทะลุคลิกได้ (pointer-events: none) → จิ้มพื้นมุมซ้ายล่างเดินได้ · เปิดอ่านย้อนด้วยปุ่ม 💬 -->
@@ -154,7 +168,8 @@
       </div>
     </Teleport>
 
-    <FeedbackModal v-model="fbOpen" source="focus" placeholder="เจอบั๊กหรืออยากให้ห้องโฟกัสมีอะไรเพิ่ม เล่าได้เลย…" />
+    <HoroSheet v-model:open="horoOpen" />
+  <FeedbackModal v-model="fbOpen" source="focus" placeholder="เจอบั๊กหรืออยากให้ห้องโฟกัสมีอะไรเพิ่ม เล่าได้เลย…" />
 
     <BottomSheet :open="why" icon="🌧️" title="เสียงพื้นหลังช่วยอะไร" @update:open="why = $event">
       <div class="fo-whybox">
@@ -250,21 +265,29 @@ import { dollOf } from '../utils/doll.js'
 import { decodeDoll, encodeDoll } from '../utils/dollCode.js'
 import { serverTimestamp } from 'firebase/database'
 import { useFocusRoom } from '../composables/useFocusRoom.js'
-import { SEATS, COUNTERS, DOOR, seatFoot, freeSeat } from '../utils/focusLayout.js'
+import { COUNTERS, geoOf, seatSpot, freeSeatOf, standOf } from '../utils/focusLayout.js'
 import { PLE_CC_DATE } from '../firebase/config.js'
 import { dayKey } from '../utils/dailyChallenge.js'
+import { increment } from 'firebase/firestore'
+import HoroSheet from '../components/horo/HoroSheet.vue'
+import { wishedToday, rollWish, wishPatch, WISH_COST } from '../utils/fountainWish.js'
 import { useFocusMode, STATUS_LABEL, fmtClock, COIN_CAP_SECS } from '../composables/useFocusMode.js'
 import { chime, TRACKS, NOISES, audioState as audio, playTrack, stopTrack, playNoise, stopNoise, setVolume, setMuted, setQuiet, stopAll } from '../utils/focusAudio.js'
 
 const ART = Object.fromEntries(Object.entries(import.meta.glob('../assets/focus/*.png', { eager: true, import: 'default' }))
   .map(([k, v]) => [k.split('/').pop().replace('.png', ''), v]))
-const ZONES = [{ key: 'lib', label: '📚 ห้องสมุด' }, { key: 'cafe', label: '☕ คาเฟ่' }, { key: 'forest', label: '🌳 สวน' }, { key: 'ring', label: '🥊 สนามมวย' }]
+// 🌳 สวนสาธารณะ = ห้องหลัก อยู่หน้าสุด (1 ธ.ค. 2026 user · แทนป่าเดิม key เดิม 'forest')
+// ลำดับห้อง (user 1 ธ.ค.): สวน → คาเฟ่ → ห้องสมุด → สนามมวย
+const ZONES = [{ key: 'forest', label: '🌳 สวนสาธารณะ' }, { key: 'cafe', label: '☕ คาเฟ่' }, { key: 'lib', label: '📚 ห้องสมุด' }, { key: 'ring', label: '🥊 สนามมวย' }]
+const bgOf = (z) => (z === 'forest' ? ART.bg_park : ART['bg_' + z])
 // 🥊 สนามมวย (27 พ.ย.): ไม่มีเคาน์เตอร์/ที่นั่ง · เข้าห้อง = ยืนรอบเวที (SPECTATE) · ชกผ่าน RingLayer
 const NO_DESK = new Set(['ring'])
-const zoneCounters = (z) => (NO_DESK.has(z) ? [] : COUNTERS)
-const standSpot = (z) => (z === 'ring' ? SPECTATE[Math.floor(Math.random() * SPECTATE.length)] : [80, 80])
-const seatOrStand = (z, seat) => (seat >= 0 && !NO_DESK.has(z) ? seatFoot(seat) : standSpot(z))
-const freeSeatIn = (z) => (NO_DESK.has(z) ? -1 : freeSeat(takenSeats()))
+// 🌳 สวน: ไม่มีเคาน์เตอร์ · ที่นั่ง = ม้านั่ง (utils/focusLayout.js ZONE_GEO)
+const NO_COUNTER = new Set(['ring', 'forest'])
+const zoneCounters = (z) => (NO_COUNTER.has(z) ? [] : COUNTERS)
+const standSpot = (z) => (z === 'ring' ? SPECTATE[Math.floor(Math.random() * SPECTATE.length)] : standOf(z))
+const seatOrStand = (z, seat) => (seat >= 0 && !NO_DESK.has(z) ? seatSpot(z, seat) : standSpot(z))
+const freeSeatIn = (z) => (NO_DESK.has(z) ? -1 : freeSeatOf(z, takenSeats()))
 
 const router = useRouter()
 const auth = useAuthStore()
@@ -331,10 +354,64 @@ const takenSeats = () => new Set(others.value.map(p => p.seat).filter(s => s >= 
 const DEFAULT_EQ = dollOf({}).eq
 const eqCache = {}
 const eqOf = (code) => (code ? (eqCache[code] ||= (decodeDoll(code) || DEFAULT_EQ)) : DEFAULT_EQ)
-const me = reactive({ x: DOOR[0], y: DOOR[1], seat: -1, walking: false })
+const me = reactive({ x: geoOf(fm.state.zone).door[0], y: geoOf(fm.state.zone).door[1], seat: -1, walking: false })
+// ── 🎥 กล้อง: ห้องที่โลกใหญ่กว่าจอ (สวน) ตามตัวเรา · ยังไม่เข้าห้อง/แอบดู = เล็งกลางโลก ──
+// 🔍 ซูม 2 ระยะ (1 ธ.ค. user) — จำในเครื่อง · ห้องที่ไม่มี zooms ไม่มีปุ่ม
+const ZOOM_KEY = 'rxtu.focus.zoom'
+const zoomIdx = ref((() => { try { return Number(localStorage.getItem(ZOOM_KEY)) === 1 ? 1 : 0 } catch { return 0 } })())
+// ตุ๊กตาย่อ/ขยายตามกล้องจริง (user 1 ธ.ค.: "ซูมออกแล้วคนต้องเล็กลง ไม่ใช่ขยายร่าง") · ระยะใกล้ = ขนาดปกติ
+// ป้ายชื่อ/สถานะไม่ย่อ (ตัวหนังสือห้ามต่ำกว่า .7rem)
+const dollZoom = computed(() => (G.value.zooms ? G.value.zooms[G.value.zooms.length - 1] / G.value.vw : 1))
+// ── ⛲ ขอพรที่น้ำพุ (สวนสาธารณะ) ──
+const horoOpen = ref(false)
+const wishFx = ref(null)
+const wished = computed(() => wishedToday(auth.userData, dayKey()))
+const nearFountain = computed(() => {
+  const g = G.value
+  if (!g.fountain || !fm.state.active || peeking.value || me.walking) return false
+  return Math.hypot(me.x - g.fountain[0], (me.y - g.fountain[1]) * 1.4) < g.wishR
+})
+let wishBusy = false
+async function onWish() {
+  if (wished.value) { horoOpen.value = true; return }
+  if (wishBusy) return
+  if ((auth.userData?.coins || 0) < WISH_COST) { toast('ต้องมีอย่างน้อย 1 เหรียญถึงจะขอพรได้', 'info'); return }
+  if (!await confirm('⛲ ขอพรที่น้ำพุ\nใช้ 🪙 1 เหรียญ (วันละครั้ง)')) return
+  wishBusy = true
+  try {
+    const day = dayKey()
+    if (wishedToday(auth.userData, day)) { horoOpen.value = true; return }   // กดซ้อนจากอีกเครื่อง/อีกแท็บ
+    const gain = rollWish()
+    const ok = await auth.patchUser(wishPatch(auth.userData, day, gain), { wishDay: day, wishCoins: gain, coins: increment(gain - WISH_COST) })
+    if (!ok) { toast('ขอพรไม่สำเร็จ ลองใหม่อีกครั้งนะ', 'error'); return }
+    chime('door')
+    wishFx.value = { gain }
+    setTimeout(() => { wishFx.value = null; horoOpen.value = true }, 1400)
+  } finally { wishBusy = false }
+}
+function toggleZoom() { zoomIdx.value = 1 - zoomIdx.value; try { localStorage.setItem(ZOOM_KEY, String(zoomIdx.value)) } catch { /* private mode */ } }
+const G = computed(() => {
+  const g = geoOf(viewZone.value)
+  if (!g.zooms) return g
+  const vw = g.zooms[zoomIdx.value] || g.vw
+  return { ...g, vw, vh: vw * 100 / 160 }
+})
+const cam = computed(() => {
+  const g = G.value
+  if (g.vw >= g.w && g.vh >= g.h) return { x: 0, y: 0 }
+  const follow = fm.state.active && !peeking.value
+  const cx = follow ? me.x : g.w / 2, cy = follow ? me.y - 10 : g.h / 2
+  return { x: Math.max(0, Math.min(g.w - g.vw, cx - g.vw / 2)), y: Math.max(0, Math.min(g.h - g.vh, cy - g.vh / 2)) }
+})
+// โลกกว้าง w/vw เท่าของจอ · เลื่อนด้วย % ของตัวเอง (translate อิงขนาดตัวเอง)
+const worldStyle = computed(() => {
+  const g = G.value
+  if (g.vw >= g.w && g.vh >= g.h) return null
+  return { width: g.w / g.vw * 100 + '%', height: g.h / g.vh * 100 + '%', transform: `translate(${-cam.value.x / g.w * 100}%, ${-cam.value.y / g.h * 100}%)` }
+})
 
 // ── วาง entity: ซ้าย/บนเป็น % ของฉาก · z เรียงตามตำแหน่งเท้า ──
-const entStyle = (x, y, depth) => ({ left: (x / 160 * 100) + '%', top: y + '%', zIndex: Math.round(depth * 10), '--ex': x, '--ey': y })
+const entStyle = (x, y, depth) => ({ left: (x / G.value.w * 100) + '%', top: (y / G.value.h * 100) + '%', zIndex: Math.round(depth * 10), '--ex': x, '--ey': y })
 // 🥊 ระหว่างปิดฉาก (ง้าง/พุ่ง/กระเด็น) วาดตามตำแหน่งที่ RingLayer สั่ง แทนตำแหน่งจริง
 const avStyle = (u, o) => {
   const a = ringFx.at[u]; if (a) return entStyle(a.x, a.y, Math.max(a.y, 80))
@@ -347,12 +424,17 @@ const dazeTf = (u) => ({ '--dr': `${-(ringFx.at[u]?.rot || 0)}rad` })
 const dollTf = (u) => { const a = ringFx.at[u]; return a ? { transform: `rotate(${a.rot || 0}rad)`, transformOrigin: '50% 100%', filter: a.pw > .02 ? `drop-shadow(0 0 ${2 + a.pw * 8}px rgba(255,${Math.round(200 - a.pw * 150)},60,.95))` : undefined } : undefined }
 
 // ── เดิน: BFS กริด 2px เลี่ยงเคาน์เตอร์ (ช่วงหน้าเคาน์เตอร์ y+4..y+10) ──
-const CELL = 2, GW = 80, GH = 50, Y0 = 52, Y1 = 98
+const CELL = 2, Y0 = 52, Y1 = 98
 const inCounter = (x, y) => zoneCounters(viewZone.value).find(([cx, cy]) => x >= cx - 28 && x <= cx + 28 && y >= cy + 4 && y <= cy + 10)
 // 🥊 เวทีเดินขึ้นเองไม่ได้ (ขึ้นได้ตอนกดขึ้นชกเท่านั้น — ringGoto เดินตรงข้ามไปได้เพราะหาทางไม่เจอ = เดินตรง)
 const inRing = (x, y) => viewZone.value === 'ring' && x > RING.x0 - 2 && x < RING.x1 + 2 && y > RING.y0 - 3 && y < RING.y1 + 3
-const blocked = (x, y) => y < Y0 || y > Y1 || x < 6 || x > 154 || !!inCounter(x, y) || inRing(x, y)
+const blocked = (x, y) => {
+  const wk = G.value.walkable
+  if (wk) return !wk(x, y)   // 🌳 สวน: รั้วพุ่มไม้ น้ำพุ บ่อ โคนต้นไม้
+  return y < Y0 || y > Y1 || x < 6 || x > 154 || !!inCounter(x, y) || inRing(x, y)
+}
 function findPath(sx, sy, tx, ty) {
+  const GW = G.value.w / CELL, GH = G.value.h / CELL
   const key = (i, j) => j * GW + i
   const si = Math.round(sx / CELL), sj = Math.round(sy / CELL), ti = Math.round(tx / CELL), tj = Math.round(ty / CELL)
   const prev = new Map([[key(si, sj), -1]]), q = [[si, sj]]
@@ -383,7 +465,7 @@ function animate(obj, pts, done) {
   let i = 1, last = performance.now()
   const step = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now
-    let move = 45 * dt
+    let move = (G.value.speed || 45) * dt
     while (move > 0 && i < pts.length) {
       const [tx, ty] = pts[i], dx = tx - obj.x, dy = ty - obj.y, d = Math.hypot(dx, dy)
       if (d <= move) { obj.x = tx; obj.y = ty; move -= d; i++ } else { obj.x += dx / d * move; obj.y += dy / d * move; move = 0 }
@@ -402,11 +484,12 @@ watch(others, (list) => {
   const seen = new Set()
   for (const p of list) {
     seen.add(p.uid)
-    const tx = p.x ?? DOOR[0], ty = p.y ?? DOOR[1]
+    const door = G.value.door
+    const tx = p.x ?? door[0], ty = p.y ?? door[1]
     let o = pos[p.uid]
     if (!o) {
       const fresh = Date.now() - viewedAt > 2500
-      pos[p.uid] = o = reactive({ x: fresh ? DOOR[0] : tx, y: fresh ? DOOR[1] : ty, walking: false, tx, ty })
+      pos[p.uid] = o = reactive({ x: fresh ? door[0] : tx, y: fresh ? door[1] : ty, walking: false, tx, ty })
       if (fresh) { walkTo(o, tx, ty); if (fm.state.active) chime('door') }   // 🔔 กริ๊ง: มีคนเพิ่งเข้าห้อง
     } else if (o.tx !== tx || o.ty !== ty) {
       o.tx = tx; o.ty = ty
@@ -426,7 +509,7 @@ function pickZone(z) {
   if (!fm.state.active) return
   const seat = freeSeatIn(z)
   const [tx, ty] = seatOrStand(z, seat)
-  me.seat = seat; me.x = DOOR[0]; me.y = DOOR[1]
+  me.seat = seat; me.x = geoOf(z).door[0]; me.y = geoOf(z).door[1]
   room.patch({ zone: z, seat, x: tx, y: ty })
   walkTo(me, tx, ty)
 }
@@ -437,6 +520,7 @@ let ro = null
 onMounted(() => { ro = new ResizeObserver(([e]) => { sceneW.value = e.contentRect.width }); if (sceneEl.value) ro.observe(sceneEl.value) })
 onBeforeUnmount(() => ro?.disconnect())
 const narrow = computed(() => sceneW.value < 440)
+// 🌳 กล้องสวนซูมออก (เห็น 224 แทน 160) ⇒ ย่อตุ๊กตาตามสัดส่วน ให้ขนาดเทียบฉากเท่าห้องเดิม
 const dollScale = computed(() => (narrow.value ? 1 : 1.5))
 const STATUS_ICON = { here: '🟢', quiz: '✍️', game: '🎮', deep: '🌙', afk: '💤' }
 // ป้ายสถานะแบบไม่มีอีโมจินำหน้า (อีโมจิวาดด้วย <Emoji> แยก ให้เป็น Fluent เหมือนทั้งเว็บ)
@@ -446,15 +530,20 @@ let tapId = 0
 function onFloor(e) {
   if (!fm.state.active || peeking.value) return
   if (ringMine.value) return   // 🥊 กำลังชกอยู่บนเวที = เดินไม่ได้
-  const r = sceneEl.value.getBoundingClientRect()
-  const x = (e.clientX - r.left) / r.width * 160, y = (e.clientY - r.top) / r.height * 100
+  const r = sceneEl.value.getBoundingClientRect(), g = G.value
+  // จอ → พิกัดโลก (บวกกล้อง) · ห้องเดิม vw=160 vh=100 cam=0 = สูตรเดิมเป๊ะ
+  const x = cam.value.x + (e.clientX - r.left) / r.width * g.vw, y = cam.value.y + (e.clientY - r.top) / r.height * g.vh
   const id = ++tapId; taps.value.push({ id, x, y }); setTimeout(() => { taps.value = taps.value.filter(t => t.id !== id) }, 600)
   const taken = takenSeats()
   let best = -1, bd = 12
-  if (!NO_DESK.has(viewZone.value)) SEATS.forEach(([sx, sy], i) => { if (taken.has(i)) return; const d = Math.hypot((sx - x) / 1.5, sy - y); if (d < bd) { bd = d; best = i } })
+  if (!NO_DESK.has(viewZone.value)) g.seats.forEach(([sx, sy], i) => { if (taken.has(i)) return; const d = Math.hypot((sx - x) / 1.5, sy - y); if (d < bd) { bd = d; best = i } })
   let tx, ty
-  if (best >= 0) [tx, ty] = seatFoot(best)
-  else {
+  if (best >= 0) [tx, ty] = seatSpot(viewZone.value, best)
+  else if (g.walkable) {
+    // 🌳 สวน: จิ้มโดนที่เดินไม่ได้ (พุ่มไม้/น้ำ) → ไปยืนจุดเดินได้ที่ใกล้สุด
+    tx = Math.max(8, Math.min(g.w - 8, x)); ty = Math.max(12, Math.min(g.h - 8, y))
+    for (let k = 0; k < 40 && !g.walkable(tx, ty); k++) { tx += (me.x - tx) * 0.12; ty += (me.y - ty) * 0.12 }
+  } else {
     tx = Math.max(8, Math.min(152, x)); ty = Math.max(Y0, Math.min(Y1, y))
     const c = inCounter(tx, ty); if (c) ty = c[1] + 12   // จิ้มโดนเคาน์เตอร์ → ไปยืนหน้าเคาน์เตอร์
     if (inRing(tx, ty)) {   // จิ้มบนเวที → ไปยืนขอบเวทีด้านที่ใกล้สุด
@@ -489,7 +578,7 @@ function toggleHand() {
 function hfWith(p) {
   if (!fm.state.active || peeking.value || typeof p?.x !== 'number') return
   const side = me.x <= p.x ? -14 : 14
-  const x = Math.min(152, Math.max(8, p.x + side)), y = p.y
+  const x = Math.min(G.value.w - 8, Math.max(8, p.x + side)), y = p.y
   me.seat = -1
   walkTo(me, x, y, () => { room.patch({ seat: -1, x, y }); if (!myHandUp.value) toggleHand() })
 }
@@ -654,7 +743,7 @@ async function join() {   // เข้าห้อง: เดินจากป�
   fm.enter()
   const seat = freeSeatIn(fm.state.zone)
   const [tx, ty] = seatOrStand(fm.state.zone, seat)
-  me.seat = seat; me.x = DOOR[0]; me.y = DOOR[1]
+  me.seat = seat; me.x = geoOf(fm.state.zone).door[0]; me.y = geoOf(fm.state.zone).door[1]
   room.join({ zone: fm.state.zone, seat, x: tx, y: ty, st: fm.status.value })
   walkTo(me, tx, ty)
   if (audio.track < 0) play(Math.floor(Math.random() * TRACKS.length))
@@ -796,7 +885,7 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-rh.slam { animation: fo-rh-slam .28s cubic-bezier(.3,1.8,.5,1); }
 @keyframes fo-rh-think { to { transform: rotate(12deg) scale(.9); } }
 @keyframes fo-rh-slam { 0% { transform: scale(2.4) translateY(-30%); opacity: 0; } 100% { transform: scale(1); } }
-.fo-doll { position: relative; }
+.fo-doll { position: relative; zoom: var(--zs, 1); }
 .fo-daze { position: absolute; left: 50%; top: 0; z-index: 2; font-size: 1.3rem; line-height: 1; pointer-events: none; transform: translate(-50%, -70%) rotate(var(--dr, 0rad)); animation: fo-daze-spin 1.8s ease-out forwards; }
 @keyframes fo-daze-spin { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .fo-av.rg-white .fo-doll { filter: brightness(0) invert(1); }
@@ -813,7 +902,19 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-scene.rg-shake-big { animation: fo-rg-shake-big .6s cubic-bezier(.36,.07,.19,.97); }
 @keyframes fo-rg-shake { 20% { transform: translate(-1.2%, .6%); } 40% { transform: translate(1.2%, -.8%); } 60% { transform: translate(-.8%, .5%); } 80% { transform: translate(.5%, -.3%); } }
 @keyframes fo-rg-shake-big { 10% { transform: translate(-2.4%, 1%) scale(1.04); } 25% { transform: translate(2.2%, -1.4%) scale(1.05); } 40% { transform: translate(-1.6%, 1%) scale(1.03); } 60% { transform: translate(1%, -.6%) scale(1.02); } 80% { transform: translate(-.4%, .3%); } }
-.fo-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fo-wish-at { pointer-events: none; }
+.fo-wish { pointer-events: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--pop); font-size: 1.05rem; line-height: 1; cursor: pointer; display: grid; place-items: center; animation: fo-wish-bob 1.4s ease-in-out infinite; }
+.fo-wish.done { background: #f3ecff; }
+@keyframes fo-wish-bob { 50% { transform: translateY(-4px); } }
+.fo-wish-fx { width: 0; height: 0; }
+.fo-wish-fx .sp { position: absolute; left: 0; top: 0; font-size: .9rem; animation: fo-wish-sp 1.2s ease-out forwards; transform: rotate(var(--a)) translateY(0); }
+@keyframes fo-wish-sp { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-46px) scale(1.1); } }
+.fo-wish-fx .gain { position: absolute; left: 0; top: -10px; transform: translateX(-50%); white-space: nowrap; font-size: .95rem; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #8a5a00, 0 0 6px rgba(255,200,60,.9); animation: fo-wish-up 1.4s ease-out forwards; }
+@keyframes fo-wish-up { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -38px); } }
+.fo-zoom { position: absolute; top: 6px; right: 6px; z-index: 1600; display: inline-flex; align-items: center; gap: 1px; height: 32px; padding: 0 9px; border: 0; border-radius: 999px; background: rgba(15,23,42,.45); color: #fff; font: inherit; font-size: .95rem; cursor: pointer; }
+.fo-zoom b { font-size: .95rem; line-height: 1; }
+.fo-world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; transition: transform .18s linear; }
+.fo-bg { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .fo-ent { position: absolute; transform: translate(-50%, -100%); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 .fo-desk { width: calc(54 / 160 * 100%); transform: translate(-50%, -30%); }
 .fo-desk img { width: 100%; display: block; }

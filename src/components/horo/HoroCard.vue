@@ -1,11 +1,13 @@
 <!-- การ์ดดวงวันนี้ หน้า Home — โหลด lazy (astronomy-engine) · แตะเปิดแผ่นดวงเต็ม -->
 <template>
-  <button v-if="tile" class="ft hc-tile" @click="open = true">
-    <span class="ft-em hc-moon-s" aria-hidden="true">☾</span>
+  <!-- ⛲ 1 ธ.ค. 2026 (user): ยังไม่ได้ขอพรที่น้ำพุ = ชวนไปขอพรก่อน · กดแล้วเลือกได้ ไปขอพร / ข้ามไปดูดวงเลย -->
+  <button v-if="tile" class="ft hc-tile" @click="tap">
+    <span class="ft-em hc-moon-s" aria-hidden="true"><Emoji v-if="!wished" char="⛲" /><template v-else>☾</template></span>
     <b>ดวงวันนี้</b>
-    <small>{{ profile ? reading.house.head : 'เปิดไพ่ประจำวัน' }}</small>
+    <small v-if="!wished">วันนี้ยังไม่ได้ขอพร</small>
+    <small v-else>{{ profile ? reading.house.head : 'เปิดไพ่ประจำวัน' }}</small>
   </button>
-  <button v-else class="hc" @click="open = true">
+  <button v-else class="hc" @click="tap">
     <span class="hc-moon" aria-hidden="true">☾</span>
     <span class="hc-t">
       <small>ดวงวันนี้{{ profile ? ` · ราศี${SIGNS[profile.sign]}` : '' }}</small>
@@ -20,6 +22,13 @@
     <span class="hc-go">›</span>
   </button>
   <HoroSheet v-model:open="open" />
+  <BottomSheet v-model:open="ask" icon="⛲" title="ขอพรที่น้ำพุ">
+    <div class="hc-ask">
+      <p>วันนี้ยังไม่ได้ขอพรเลย ไปขอพรที่น้ำพุในสวนสาธารณะ แล้วเปิดดวงพร้อมรับเหรียญนำโชค</p>
+      <button type="button" class="hc-btn go" @click="goWish"><Emoji char="⛲" /> ไปขอพร</button>
+      <button type="button" class="hc-btn" @click="skip">ข้ามการขอพร ดูดวงเลย</button>
+    </div>
+  </BottomSheet>
 </template>
 
 <script setup>
@@ -28,6 +37,11 @@ import { useAuthStore } from '../../stores/auth.js'
 import { SIGNS, dailyReading, colorsFor } from '../../utils/horo.js'
 import { dayKey } from '../../utils/dailyChallenge.js'
 import HoroSheet from './HoroSheet.vue'
+import BottomSheet from '../shared/BottomSheet.vue'
+import Emoji from '../shared/Emoji.vue'
+import { useRouter } from 'vue-router'
+import { wishedToday } from '../../utils/fountainWish.js'
+import { useFocusMode } from '../../composables/useFocusMode.js'
 
 defineProps({ tile: { type: Boolean, default: false } })
 const auth = useAuthStore()
@@ -36,6 +50,18 @@ const day = dayKey()
 const profile = computed(() => auth.userData?.horo || null)
 const reading = computed(() => dailyReading(profile.value?.sign ?? 0, day, auth.currentUser?.uid || ''))
 const colors = computed(() => colorsFor(profile.value?.dow))
+const router = useRouter()
+const ask = ref(false)
+const wished = computed(() => wishedToday(auth.userData, day))
+const tap = () => { if (wished.value) open.value = true; else ask.value = true }
+function skip() { ask.value = false; open.value = true }
+// ไปห้อง Co-work แล้วดูสวนเลย · ถ้ากำลังนั่งโฟกัสห้องอื่นอยู่ ไม่ย้ายให้ (กดเลื่อนห้องเองได้)
+function goWish() {
+  ask.value = false
+  const fm = useFocusMode(() => auth.userData?.residence?.level || 1)
+  if (!fm.state.active) fm.setZone('forest')
+  router.push('/focus')
+}
 </script>
 
 <style scoped>
@@ -59,4 +85,8 @@ const colors = computed(() => colorsFor(profile.value?.dow))
 .hc-tile b { color: #e9c46a; }
 .hc-tile small { color: rgba(238, 240, 255, .8); }
 .hc-moon-s { color: #fdf6dc; }
+.hc-ask { display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+.hc-ask p { margin: 0; font-size: .88rem; line-height: 1.55; color: var(--ink); }
+.hc-btn { font: inherit; font-size: .95rem; font-weight: 800; padding: 12px; border-radius: 14px; border: var(--bw) solid var(--line); background: #fff; color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.hc-btn.go { border: 0; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-2, var(--primary))); box-shadow: var(--pop); }
 </style>

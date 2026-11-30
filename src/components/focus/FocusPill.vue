@@ -21,7 +21,7 @@ import { useFocusMode, fmtClock } from '../../composables/useFocusMode.js'
 import { audioState as audio } from '../../utils/focusAudio.js'
 import { useFocusRoom } from '../../composables/useFocusRoom.js'
 import { useToast } from '../../composables/useToast.js'
-import { freeSeat, seatFoot } from '../../utils/focusLayout.js'
+import { freeSeatOf, seatSpot, standOf } from '../../utils/focusLayout.js'
 import { SPECTATE } from '../../utils/ringMatch.js'
 
 const route = useRoute()
@@ -41,8 +41,9 @@ watch(() => [fm.state.active, room.joined.value, auth.userData?.uid || auth.user
   if (!active || joined || !ready || route.name === 'focus') return   // หน้าโฟกัสจัดการเอง
   const taken = new Set(room.people.value.filter(p => p.zone === fm.state.zone).map(p => p.seat))
   const ring = fm.state.zone === 'ring'   // 🥊 สนามมวยไม่มีที่นั่ง → ยืนรอบเวที
-  const seat = ring ? -1 : freeSeat(taken)
-  const [x, y] = ring ? SPECTATE[Math.floor(Math.random() * SPECTATE.length)] : seat >= 0 ? seatFoot(seat) : [80, 80]
+  const z = fm.state.zone
+  const seat = ring ? -1 : freeSeatOf(z, taken)
+  const [x, y] = ring ? SPECTATE[Math.floor(Math.random() * SPECTATE.length)] : seat >= 0 ? seatSpot(z, seat) : standOf(z)
   room.join({ zone: fm.state.zone, seat, x, y, st: fm.status.value }, { auto: true })
 }, { immediate: true })
 // 📱 เครื่องอื่นเข้าห้องแทน → เครื่องนี้ออก (นับเครื่องเดียว)
