@@ -74,7 +74,7 @@
               <span class="tp-slotno tp-supno"><Emoji char="🎗️" /></span>
               <span v-if="supId && upOk(supId)" class="tp-up" aria-label="อัพขั้นได้">⬆</span>
               <template v-if="supId">
-                <span class="tp-el"><Emoji :char="ELEMENTS[defOf(supId).element]?.icon || 'el:fist'" /></span>
+                <!-- ไม่โชว์สาย: ตัวซัพพอร์ตไม่นับสาย (สิงโต/แพ้ชนะทาง) · ช่องแคบ ไอคอนสายทับป้าย 🎗️ ที่ 320px -->
                 <span class="tp-face"><Emoji :char="defOf(supId).emoji" /></span>
                 <span class="tp-stars" :aria-label="`ขั้น ${slotPetOf(supId).grade || 0} จาก 5`">
                   <i v-for="n in 5" :key="n" :class="{ on: n <= (slotPetOf(supId).grade || 0) }">★</i>
