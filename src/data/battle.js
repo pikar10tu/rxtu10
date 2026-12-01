@@ -13,6 +13,9 @@ export const BATTLE_CFG = {
   maxTurns: 300,                // cap จำนวนการตีรวม กันลูปยาวผิดปกติ (1 ตัวออกตี = 1 turn)
   elementAdv: 1.20, elementDis: 0.83,
   critRate: 0.12, critMult: 1.6, variance: 0.22,
+  // 💉 แก้ฮีลไม่จบ (2 ธ.ค. 2026 · ร่างซิม branch balance-heal-sim) — ตัวเลขรอจูน
+  // 🔥 สนามเดือด = ตาข่ายกันตก: ตั้งแต่รอบ from ฮีลลด healDrop%/รอบ (สะสม) · ต้นรอบทุกตัวเสียเลือด dmgPct + dmgStep×(รอบ−from) % ของเลือดสูงสุด
+  overtime: { from: 20, healDrop: 25, dmgPct: 10, dmgStep: 5 },
 }
 
 /** pet → combat unit (ย้ายตรรกะไป petPower — เลขเท่าเดิม) */

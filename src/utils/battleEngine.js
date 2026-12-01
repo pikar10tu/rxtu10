@@ -13,7 +13,7 @@ import {
 import { PET_PASSIVES, partWithEffect, passiveValueAt } from '../data/petPassives.js'
 import { STATUSES } from '../data/statuses.js'
 import { BATTLE_SUPPORT_SLOT, SUPPORT_SHARE } from '../data/residence.js'
-import { applyStatus, isImmune, consumeSkip, consumeBlessShield, turnEndTicks, statusAtkMult, statusDmgTakenMult, canHeal, clearOnDeath } from './battleStatus.js'
+import { applyStatus, isImmune, consumeSkip, consumeBlessShield, turnEndTicks, statusAtkMult, statusDmgTakenMult, canHeal, clearOnDeath, healGain } from './battleStatus.js'
 
 // mulberry32 — RNG เดียวกับ sim
 function rng(seed) {
@@ -35,6 +35,8 @@ const standing = (t) => t.filter(f => (f.hp > 0 && !f.ps?.away) || f.ps?.wraith 
 /** teamA/teamB = array ของ {id,rarity,element,grade} (≤4) · seed = int */
 export function simulateBattle(teamA, teamB, seed, opts = {}) {
   const rand = rng(seed)
+  // 🧪 opts.tune = ทับค่า BATTLE_CFG เฉพาะไฟต์นี้ (ใช้ในสคริปต์ซิมจูน · เกมจริงไม่ส่ง)
+  const CFG = opts.tune ? { ...BATTLE_CFG, ...opts.tune } : BATTLE_CFG
   // 🗓️ เอฟเฟกต์ประจำสัปดาห์ (data/pvpWeekly.js) — useArena ส่ง opts.weekly มาเฉพาะ PvP · ไม่ส่ง = ไฟต์ปกติเป๊ะ
   const W = weeklyRules(opts.weekly) || {}
   const build = (p, i, side) => {
@@ -95,6 +97,17 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   // 🦖 hunt (ทีเร็กซ์) ต้องจับฐาน atk "หลัง" aura ทั้งหมด — ไม่งั้นซอล/สิงโต/วาฬที่คูณ atk ทีหลัง
   //    จะไม่ถูกนับรวมในฐานของชั้นที่สะสมทั้งไฟต์ (ดู initHunt ใน battlePassives.js)
   initHunt(A); initHunt(B)
+  // 🐺 ล่าเป็นฝูง (2 ธ.ค. 2026): หมาป่า (สนาม/ซัพพอร์ต) ล็อกศัตรูสุ่ม 1 ตัว ⇒ สายจู่โจมในทีมรุมตัวนั้นจนล้ม
+  //    ยั่วยุ 🦍 ชนะ · ล้างแค้น 👤 ชนะ · เป้าซ่อนตัว/ถูกดูด = ตีปกติ · ดึง rand เฉพาะทีมที่มีหมาป่า
+  for (const [team, foes, sup] of [[A, B, supA], [B, A, supB]]) {
+    const wolf = [...team, ...(sup && PET_PASSIVES[sup.id]?.support ? [sup] : [])].find(u => PET_PASSIVES[u.id]?.parts?.some(x => x.focus))
+    const al = alive(foes)
+    if (!wolf || !al.length) continue
+    const tg = al[Math.floor(rand() * al.length)]
+    for (const u of team) if (u.element === 'fist') psOf(u).focusOn = tg.uid
+    log.push({ t: 'passive', uid: wolf.uid, side: wolf.side, petId: wolf.id, name: 'ล่าเป็นฝูง', icon: '🎯',
+      effect: 'packFocus', targets: [tg.uid], fxKind: 'debuff' })
+  }
   // สเตตัสหลัง aura ก่อนหมัดแรก = "ตัวหารจริง" ของหลอดเลือดฝั่ง UI
   // (targetHpAfter ใน log อยู่บนสเกลนี้ ไม่ใช่ค่าดิบ — ใช้ค่าดิบแล้วทีมที่มีคุณวาฬหลอดจะเกิน 100%)
   const units = statsSnapshot(A, B)
@@ -311,6 +324,8 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     // 👤 ล้างแค้น: หมัดถัดไปพุ่งใส่คนฆ่าเพื่อน (ยั่วยุ 🦍 ยังชนะ · ตายแล้ว = ตีปกติ) · ไม่ดึง rand
     const rv = att?.ps?.revengeOn
     if (rv) { att.ps.revengeOn = null; const t = foes.find(u => u.uid === rv && u.hp > 0 && !u.ps?.away); if (t) return t }
+    const fo = att?.ps?.focusOn
+    if (fo) { const t = foes.find(u => u.uid === fo && u.hp > 0 && !u.ps?.away); if (t) return t }
     const al = alive(foes)
     return al.length ? al[Math.floor(rand() * al.length)] : null
   }
@@ -432,7 +447,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
       if (r.dmg) statusHurt(u, r.dmg, r.id, r.from, r.left, r.inst)
       if (r.heal && canHeal(u)) {
         const before = u.hp
-        u.hp = Math.min(u.maxHp, u.hp + r.heal)
+        u.hp = Math.min(u.maxHp, u.hp + healGain(u, r.heal))
         const d = STATUSES[r.id]
         log.push({ t: 'passive', uid: u.uid, side: u.side, petId: u.id, name: d.name, icon: d.icon,
           effect: 'statusTick', statusId: r.id, left: r.left, targets: [u.uid], fxKind: 'heal', amount: Math.round(u.hp - before),
@@ -498,6 +513,28 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   let pending = null
   const startRound = () => {
     round++; log.push({ t: 'round', n: round })
+    // 🔥 สนามเดือด (ตาข่ายกันตก) — ตั้งตัวคูณฮีลก่อนสกิลต้นรอบทุกตัว
+    const ot = CFG.overtime, otOn = ot && round >= ot.from
+    const fatigue = otOn ? Math.max(0, 1 - ot.healDrop * (round - ot.from + 1) / 100) : null
+    for (const u of [...A, ...B, supA, supB].filter(Boolean)) { u.fatigueHeal = fatigue }
+    if (otOn) {
+      const pct = ot.dmgPct + ot.dmgStep * (round - ot.from)
+      const on = [...alive(A), ...alive(B)].filter(u => !u.ps?.away)
+      const amounts = {}, hpMap = {}
+      for (const u of on) {
+        const before = u.hp
+        u.hp -= u.maxHp * pct / 100
+        amounts[u.uid] = Math.round(before - Math.max(0, u.hp))
+        hpMap[u.uid] = Math.max(0, Math.round((Math.max(0, u.hp) / u.maxHp) * 100))
+      }
+      if (on.length) log.push({ t: 'passive', uid: on[0].uid, side: on[0].side, petId: null, name: 'สนามเดือด', icon: '🔥',
+        effect: 'overtime', fxKind: 'damage', targets: on.map(u => u.uid), amount: 0, amounts, hpMap, pct, healLeft: fatigue })
+      for (const u of on) if (u.hp <= 0) {
+        const foesOf = u.side === 'A' ? B : A
+        const killer = alive(foesOf).sort((a, b) => b.atk - a.atk)[0] || foesOf[0]
+        resolveSilentDeath(u, killer)
+      }
+    }
     // 🛸 ครบ {hits} รอบนับจากตอนดูด = ปล่อย + ตกกระแทก
     for (const e of [...runOnRound(A, supA), ...runOnRound(B, supB)]) log.push(e)
     pending = new Set([...A, ...B].filter(u => u.hp > 0).map(u => u.uid))
@@ -519,7 +556,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
         for (const u of on) {
           const before = u.hp
           if (re.burnPct) u.hp = Math.max(1, u.hp - u.hp * re.burnPct / 100)
-          if (re.healPct && canHeal(u)) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * re.healPct / 100)
+          if (re.healPct && canHeal(u)) u.hp = Math.min(u.maxHp, u.hp + healGain(u, u.maxHp * re.healPct / 100))
           amounts[u.uid] = Math.round(Math.abs(u.hp - before))
           hpMap[u.uid] = Math.max(1, Math.round((u.hp / u.maxHp) * 100))
         }
@@ -533,7 +570,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     pending = null
   }
 
-  while (turns < BATTLE_CFG.maxTurns && (releaseStranded(), standing(A).length && standing(B).length)) {
+  while (turns < CFG.maxTurns && (releaseStranded(), standing(A).length && standing(B).length)) {
     if (!pending) startRound()
     const team = cur === 'A' ? A : B
     const foes = cur === 'A' ? B : A
@@ -609,7 +646,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
         if (killed) onKill()
         // 👹 ฟาดน็อก ⇒ ฟาดต่อ 1 ครั้ง (ไม่ใช่ตาใหม่ · สูงสุด 1 ครั้ง) — เพิ่ม beat จริงจึงนับ turns
         // 🔴 เช็ค att.hp > 0 (โดนหนามสวนตายกลางหมัดได้ — ตายแล้วห้ามตีต่อ)
-        if (wu && killed && att.hp > 0 && alive(foes).length && turns < BATTLE_CFG.maxTurns) {
+        if (wu && killed && att.hp > 0 && alive(foes).length && turns < CFG.maxTurns) {
           const p = PET_PASSIVES[att.id]
           log.push({ t: 'passive', uid: att.uid, side: att.side, petId: att.id, name: p.name, icon: p.icon,
             effect: 'windup', targets: [att.uid], fxKind: 'chain' })

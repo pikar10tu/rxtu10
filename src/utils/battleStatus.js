@@ -100,6 +100,19 @@ export const statusDmgTakenMult = (u) => 1 + (STATUSES.armorBreak.dmgTakenPct / 
 
 export const canHeal = (u) => statusN(u, 'healBlock') <= 0
 
+/** 💉 ด่านกลางของฮีลทุกชนิด (2 ธ.ค. 2026 · แก้ฮีลไม่จบ) — รับเลือดดิบที่จะฟื้น คืนเลือดที่ "ฟื้นได้จริง"
+ *  ① 🚫 ห้ามฟื้น = 0  ② 🦊 ตัดฮีล (ออร่าจิ้งจอกฝั่งตรงข้ามที่ยังยืน/ซัพพอร์ต · เอาแรงสุด ไม่ซ้อน)
+ *  ③ 🔥 สนามเดือด (u.fatigueHeal ตั้งโดยเอนจินต้นรอบ) · ไม่แก้ hp เอง · ไม่ดึง rand
+ *  (เคยมีเพดานฮีลต่อรอบ — ซิม 2 ธ.ค. ไม่เคยถึงเพดานเลย ผลเท่ากันเป๊ะ จึงตัดทิ้ง) */
+export function healGain(u, raw) {
+  if (!(raw > 0) || !canHeal(u)) return 0
+  let amt = raw
+  const cut = (u.antiHealSrc || []).reduce((m, s) => (s.unit.hp > 0 || s.unit.bench) && !s.unit.ps?.away ? Math.max(m, s.pct) : m, 0)
+  if (cut) amt *= Math.max(0, 1 - cut / 100)
+  if (u.fatigueHeal != null) amt *= u.fatigueHeal
+  return Math.max(0, Math.min(amt, u.maxHp - u.hp))
+}
+
 const debuffIds = () => Object.keys(STATUSES).filter(id => STATUSES[id].kind === 'debuff' && STATUSES[id].cleansable !== false)  // ล้าง/นับเป้าล้าง เฉพาะที่ล้างได้
 
 /** "สุ่ม" แบบไม่ดึง rand — เลือกจากสภาพไฟต์ (เลือดปัจจุบัน) ⇒ ผลเปลี่ยนตามไฟต์ แต่ลำดับสุ่มของไฟต์ไม่เลื่อน */

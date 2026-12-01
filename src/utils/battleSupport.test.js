@@ -34,7 +34,7 @@ test('ซัพพอร์ต: เว้นว่าง = ไฟต์เหม
 
 test('ซัพพอร์ตมีป้าย: สกิลทำงาน (คุณวาฬ เลือดทั้งทีม) · ไม่มีป้าย: ได้แค่ค่าพลัง', () => {
   assert.equal(PET_PASSIVES.whale.support, true)
-  assert.ok(!PET_PASSIVES.lion.support)
+  assert.ok(!PET_PASSIVES.sol.support)   // 🦁 สิงโตซัพพอร์ตได้แล้ว (2 ธ.ค. 2026) · ☀️ โซลต้องอยู่บนสนาม
   const share = simulateBattle([pet('blank')], foe, 3, { supA: pet('blank', { rarity: 'epic' }) })
   const whale = simulateBattle([pet('blank')], foe, 3, { supA: pet('whale', { rarity: 'epic' }) })
   assert.ok(whale.units.A0.maxHp > share.units.A0.maxHp * 1.1, 'วาฬจากช่องซัพพอร์ตต้องบวกเลือดทั้งทีม')
@@ -46,10 +46,12 @@ test('ซัพพอร์ต: สิงโตนับเฉพาะ 3 สา
   const r = simulateBattle(two, foe, 4, { supA: pet('blank', { element: 'scissors' }) })
   assert.ok(!r.log.some(e => e.t === 'passive' && e.effect === 'elementTrinity' && e.statsAfter &&
     e.statsAfter.A0.atk > r.base.A0.atk), 'สายในช่องซัพพอร์ตไม่นับครบ 3 สาย')
-  // สิงโตในช่องซัพพอร์ต (ไม่มีป้าย) ไม่ยิงสกิล
+  // 🦁 สิงโตในช่องซัพพอร์ต (มีป้ายแล้ว 2 ธ.ค. 2026): บนสนามครบ 3 สาย = ยิงสกิล · ☀️ โซล (ไม่มีป้าย) ไม่ยิง
   const three = [pet('blank', { element: 'fist' }), pet('blank', { element: 'paper' }), pet('blank', { element: 'scissors' })]
   const r2 = simulateBattle(three, foe, 4, { supA: pet('lion') })
-  assert.ok(!r2.log.some(e => e.uid === 'A3'))
+  assert.ok(r2.log.some(e => e.uid === 'A3' && e.effect === 'elementTrinity'))
+  const r3 = simulateBattle(three, foe, 4, { supA: pet('sol') })
+  assert.ok(!r3.log.some(e => e.uid === 'A3'))
 })
 
 test('ซัพพอร์ต: แมวน้ำบนสนาม + คุณวาฬในช่องซัพพอร์ต = คอมโบคู่หูทำงาน', () => {

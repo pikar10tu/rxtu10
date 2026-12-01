@@ -7,7 +7,7 @@
 //    👹 windup เป็นข้อยกเว้นเดียวที่เพิ่ม beat จริง (ตาง้าง + ฟาดน็อกตีต่อ 1 ครั้ง) — เพดานอยู่ในเอนจิน
 import { PET_PASSIVES, passiveValueAt, partsAt, partAt, partWithEffect } from '../data/petPassives.js'
 import { degreeFormActive, seasonOfSlot } from './petForms.js'
-import { applyStatus, cleanseOne, cleanseAll, canHeal, debuffCount } from './battleStatus.js'
+import { applyStatus, cleanseOne, cleanseAll, canHeal, debuffCount, healGain } from './battleStatus.js'
 import { STATUSES } from '../data/statuses.js'
 
 export const passiveFor = (unit) => PET_PASSIVES[unit?.id] || null
@@ -91,7 +91,7 @@ function ev(unit, p, part, extra = {}) {
 function healUnit(u, pct) {
   const before = u.hp
   if (!canHeal(u)) return { amount: 0, hpPct: Math.round((u.hp / u.maxHp) * 100) }   // 🚫 ห้ามฟื้น
-  u.hp = Math.min(u.maxHp, u.hp + pctOf(u.maxHp, pct))
+  u.hp = Math.min(u.maxHp, u.hp + healGain(u, pctOf(u.maxHp, pct)))
   return { amount: Math.round(u.hp - before), hpPct: Math.round((u.hp / u.maxHp) * 100) }
 }
 
@@ -218,6 +218,10 @@ export function applyAuras(team, foes, support = null) {
           // ใช้ช่องเดียวกับ duo whale🔗seal — ถ้ามีทั้งคู่ก็บวกกัน (ตั้งใจ)
           for (const t of team) t.teamRegenPct = (t.teamRegenPct || 0) + v.pct
           break
+        case 'antiHeal':
+          // 🦊 ด่าน healGain (battleStatus) อ่าน antiHealSrc เอง — เช็คว่าจิ้งจอกยังยืนตอนฮีลทุกครั้ง
+          for (const f of foes) (f.antiHealSrc ||= []).push({ unit: u, pct: v.pct })
+          break
         case 'enemyVuln':
           for (const f of foes) f.vuln = (f.vuln || 0) + v.pct / 100
           break
@@ -321,7 +325,7 @@ export function runOnStart(team, foes) {
           ...(Object.keys(burn).length ? { statusId: 'burn', burn } : {}) }))
       } else if (part.effect === 'teamHealOpener') {
         const targets = alive(team)
-        for (const t of targets) if (canHeal(t)) t.hp = Math.min(t.maxHp, t.hp + pctOf(t.maxHp, v.pct))
+        for (const t of targets) if (canHeal(t)) t.hp = Math.min(t.maxHp, t.hp + healGain(t, pctOf(t.maxHp, v.pct)))
         out.push(ev(u, p, part, { targets: targets.map(t => t.uid), amount: v.pct, fxKind: 'heal' }))
       }
     }
@@ -419,7 +423,7 @@ export function runOnRoundEnd(team, foes, rand) {
         for (const t of alive(team)) {
           if (!canHeal(t)) continue   // 🚫 ห้ามฟื้น
           const before = t.hp
-          t.hp = Math.min(t.maxHp, t.hp + (t.maxHp - t.hp) * v.rain / 100)
+          t.hp = Math.min(t.maxHp, t.hp + healGain(t, (t.maxHp - t.hp) * v.rain / 100))
           const amount = Math.round(t.hp - before)
           if (amount > 0) out.push(ev(u, p, part, { effect: 'seasonRain', name: s.label, icon: s.icon, targets: [t.uid], amount,
             hpPct: Math.round((t.hp / t.maxHp) * 100), fxKind: 'heal' }))
@@ -677,7 +681,7 @@ export function runOnDealt(attacker, attTeam, dealt) {
     const hasBad = debuffCount(t) > 0
     if (t.hp >= t.maxHp && !hasBad) continue
     const before = t.hp
-    t.hp = Math.min(t.maxHp, t.hp + pctOf(dealt, valOf(part, attacker).pct))
+    t.hp = Math.min(t.maxHp, t.hp + healGain(t, pctOf(dealt, valOf(part, attacker).pct)))
     const amount = Math.round(t.hp - before)
     if (amount > 0 || hasBad) {
       if (amount > 0) out.events.push(ev(attacker, ap, part, { targets: [t.uid], amount,
@@ -691,12 +695,25 @@ export function runOnDealt(attacker, attTeam, dealt) {
     }
   }
 
+  // 🩸 ดูดเลือดเฉพาะตัว (2 ธ.ค. 2026): 👤 เนเมซิสหลังแค้นแล้ว ≥1 ชั้น · 🐗 หมูป่าตอนเลือดต่ำกว่าครึ่ง
+  for (const part of [...partsAt(ap, 'onDied'), ...partsAt(ap, 'onAttack')]) {
+    const v = valOf(part, attacker)
+    if (!(v.drain > 0)) continue
+    if (part.effect === 'revenge' && !(psOf(attacker).revenge > 0)) continue
+    if (part.effect === 'berserk' && attacker.hp >= attacker.maxHp / 2) continue
+    const before = attacker.hp
+    attacker.hp = Math.min(attacker.maxHp, attacker.hp + healGain(attacker, pctOf(dealt, v.drain)))
+    const amount = Math.round(attacker.hp - before)
+    if (amount > 0) out.events.push(ev(attacker, ap, part, { effect: 'selfDrain', targets: [attacker.uid], amount,
+      hpPct: Math.round((attacker.hp / attacker.maxHp) * 100), fxKind: 'heal', sub: true }))
+  }
+
   // ดูดเลือดของทีม (teamLifesteal) — applyAuras แปะ % ไว้บนตัวละคร ที่นี่คือที่เดียวที่รู้ดาเมจจริง
   // 🔑 event ไม่ผ่าน ev() เพราะ "เจ้าของออร่า" อาจเป็นเพื่อนคนละตัวกับคนที่ได้ดูด — ชื่อ/ไอคอนของ
   //    พาสสีฟตัวเองจึงใช้ไม่ได้ · ใช้แพทเทิร์นเดียวกับ duoRegen ใน runOnRound (คำกลาง + ไอคอนของ *ผล*)
   if (attacker.lifestealPct > 0 && canHeal(attacker)) {
     const before = attacker.hp
-    attacker.hp = Math.min(attacker.maxHp, attacker.hp + pctOf(dealt, attacker.lifestealPct))
+    attacker.hp = Math.min(attacker.maxHp, attacker.hp + healGain(attacker, pctOf(dealt, attacker.lifestealPct)))
     const amount = Math.round(attacker.hp - before)
     if (amount > 0) {
       out.events.push({
