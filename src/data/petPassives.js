@@ -95,13 +95,14 @@ export const PET_PASSIVES = {
   qilin: {
     name: 'กลืนกินฝันร้าย', icon: '🛡️',
     parts: [
-      { hook: 'onHit', effect: 'guardian', value: { pct: 25 }, step: { pct: 4 }, tag: 'guard' },
-      { hook: 'onRound', effect: 'regenSelf', value: { pct: 10 }, step: { pct: 3 }, tag: 'regen' },
+      { hook: 'onHit', effect: 'guardian', value: { pct: 20 }, step: { pct: 4 }, tag: 'guard' },
+      { hook: 'onRound', effect: 'regenSelf', value: { pct: 14 }, step: { pct: 3 }, tag: 'regen' },
     ],
     desc: 'รับดาเมจแทนเพื่อนทุกตัว {guard.pct}% ของดาเมจที่เพื่อนโดน ตลอดไฟต์ · ต้นทุกรอบ ฟื้นเลือดตัวเอง {regen.pct}% ของเลือดสูงสุด',
     short: 'รับดาเมจแทนเพื่อนทุกตัว {guard.pct}% · ฟื้นเลือด {regen.pct}%/รอบ',
   },
   lion: {
+    support: true,   // 🎗️ ซัพพอร์ตได้ (user เคาะ 2 ธ.ค. 2026) · นับสายเฉพาะตัวบนสนาม
     name: 'อาณัติเจ้าป่า', icon: '👑',
     // เลขรอบจูน 11 ก.ย.: วัดแยกได้ +47 เมื่อทีมครบ 3 สาย (สนามมาตรฐานวัดตัวนี้ไม่ได้เลย — ทีมเป็นสายเดียวกันหมด)
     // 12/12 (ขึ้นจาก 10/10 ตามเมต้าซิม 27 ก.ย. 2026)
@@ -124,8 +125,8 @@ export const PET_PASSIVES = {
     // สอง part คนละ hook ⇒ ไม่ชนกันในลูปเดียว · `tag` เพราะทั้งคู่ใช้คีย์ชื่อ pct
     // ⚠️ atkOnHit ไม่มีเพดานโดยตั้งใจ (user เคาะในสเปกแม่) — ป้ายฝั่งจอห้ามพยายามวาด "x/max"
     parts: [
-      { hook: 'onRound', effect: 'taunt',    value: { pct: 25 }, step: { pct: 5 }, tag: 'taunt' },
-      { hook: 'onHit',   effect: 'atkOnHit', value: { pct: 3 },  step: { pct: 1 }, tag: 'rage' },
+      { hook: 'onRound', effect: 'taunt',    value: { pct: 35 }, step: { pct: 5 }, tag: 'taunt' },
+      { hook: 'onHit',   effect: 'atkOnHit', value: { pct: 4 },  step: { pct: 1 }, tag: 'rage' },
     ],
     desc: 'ต้นทุกรอบ บังคับให้ศัตรูโจมตีกอริลลา · ดาเมจจากการโจมตีที่ถูกบังคับลดลง {taunt.pct}% · ทุกครั้งที่ถูกโจมตี พลังโจมตี +{rage.pct}% สะสมได้ไม่จำกัด',
     short: 'ดึงศัตรูมาตีตัวเอง ดาเมจ −{taunt.pct}% · ถูกตีแล้วพลังโจมตี +{rage.pct}%',
@@ -186,9 +187,9 @@ export const PET_PASSIVES = {
     name: 'ยิ่งเจ็บยิ่งบ้า', icon: '🐗',
     // pct 10 = 1:1 กับ % เลือดที่หายไป (user เคาะ 10 ก.ย.) — เอนจินคิดเป็นขั้นละ 10% อยู่แล้ว
     // เลข "10%" ใน desc พิมพ์ตรงๆ ได้ เพราะเป็นค่าคงที่ของเอนจิน (stepsOf10) ไม่ใช่ค่าที่จูนได้
-    parts: [{ hook: 'onAttack', effect: 'berserk', value: { pct: 14 }, step: { pct: 2.5 } }],
-    desc: 'เลือดที่เสียไปทุก 10% ของเลือดสูงสุด ดาเมจ +{pct}%',
-    short: 'เสียเลือดทุก 10% ดาเมจ +{pct}%',
+    parts: [{ hook: 'onAttack', effect: 'berserk', value: { pct: 18, drain: 10 }, step: { pct: 2.5, drain: 0 } }],
+    desc: 'เลือดที่เสียไปทุก 10% ของเลือดสูงสุด ดาเมจ +{pct}% · เลือดต่ำกว่าครึ่ง ดูดเลือด {drain}% ของดาเมจที่ทำ',
+    short: 'เสียเลือดทุก 10% ดาเมจ +{pct}% · ใกล้ตายดูดเลือด {drain}%',
   },
   badger: {
     name: 'ล้มยักษ์', icon: '🦡',
@@ -211,9 +212,10 @@ export const PET_PASSIVES = {
     name: 'หมาป่าไม่เดียวดาย', icon: '🐺',
     // 🌕 กิมมิคลับ (18 ต.ค. 2026 user · ไม่เขียนในคำอธิบายโดยตั้งใจ): ทีมมีหมาป่าตัวเดียว ⇒ แบนเนอร์ "หมาป่าเดียวดาย" + เสียงหอน
     //    พลังโจมตีและเลือดสูงสุด +120% (ดู teamAtkElement ใน applyAuras)
-    parts: [{ hook: 'aura', effect: 'teamAtkElement', value: { pct: 15, element: 'fist' }, step: { pct: 1.5 } }],
-    desc: 'เพื่อนสายจู่โจมทุกตัวในทีม พลังโจมตี +{pct}%',
-    short: 'สายจู่โจมในทีม พลังโจมตี +{pct}%',
+    parts: [{ hook: 'aura', effect: 'teamAtkElement', value: { pct: 18, element: 'fist' }, step: { pct: 1.5 }, focus: true }],
+    // 🎯 focus (2 ธ.ค. 2026): เริ่มไฟต์ล็อกศัตรูสุ่ม 1 ตัว สายจู่โจมรุมจนล้ม — เอนจินอ่าน part.focus (ไม่ใช่ค่าที่จูน)
+    desc: 'เพื่อนสายจู่โจมทุกตัวในทีม พลังโจมตี +{pct}% · เริ่มไฟต์ล็อกศัตรู 1 ตัว ให้สายจู่โจมรุมจนล้ม',
+    short: 'สายจู่โจม ATK +{pct}% · รุมเป้าเดียว',
   },
   shark: {
     name: 'เขี้ยวกระหาย', icon: '🦈',
@@ -222,10 +224,13 @@ export const PET_PASSIVES = {
     short: 'เป้าเลือดต่ำกว่า {below}%: ดาเมจ +{pct}%',
   },
   fox: {
+    // 🦊 รีเวิร์ค 2 ธ.ค. 2026 (user): หลบ → ตัดฮีลอย่างเดียว (ความสามารถเด่น ไม่รวมกับอย่างอื่น)
+    //    ออร่า ไม่ใช่สถานะ ⇒ ☄️ ล้างไม่ได้ · บนสนาม = หมดผลเมื่อจิ้งจอกล้ม · ซัพพอร์ต = ทั้งไฟต์ · แรงเท่ากันทุกที่
+    support: true,
     name: 'เงาลวงตา', icon: '🦊',
-    parts: [{ hook: 'onHit', effect: 'dodge', value: { pct: 25 }, step: { pct: 5 } }],
-    desc: 'มีโอกาส {pct}% หลบการโจมตีได้ทั้งหมด',
-    short: 'โอกาสหลบ {pct}%',
+    parts: [{ hook: 'aura', effect: 'antiHeal', value: { pct: 50 }, step: { pct: 0 } }],
+    desc: 'ศัตรูทุกตัวฟื้นเลือดได้น้อยลง {pct}% ตราบที่จิ้งจอกยังอยู่',
+    short: 'ศัตรูฟื้นเลือดลด {pct}%',
   },
   rabbit: {
     // 🤍 รีเวิร์ค 18 ต.ค. 2026 (user): เดิม multiStrike สุ่มตี 2 ครั้ง → ตีแปะมาสก์ ยิ่งแปะยิ่งตีซ้ำหลายที
@@ -301,7 +306,7 @@ export const PET_PASSIVES = {
     //    ลงตัวที่ "รุ่นอ่อนของ unicorn" ตามแพทเทิร์นเดียวกับ dodge/damageReduction ที่ common ใช้
     name: 'ละอองเยียวยา', icon: '🦋',
     // 20% (ขึ้นจาก 6% ตามเมต้าซิม 27 ก.ย. 2026)
-    parts: [{ hook: 'onRound', effect: 'healLowestAlly', value: { pct: 20 }, step: { pct: 3 } }],
+    parts: [{ hook: 'onRound', effect: 'healLowestAlly', value: { pct: 12 }, step: { pct: 3 } }],
     desc: 'ต้นทุกรอบ ฟื้นเลือดให้เพื่อนที่ติดสถานะร้าย (ไม่มีใครติด = ตัวที่เลือดน้อยสุด) {pct}% ของเลือดสูงสุด และล้างสถานะร้ายอย่างละ 1',
     short: 'ต้นรอบ: ฮีลเพื่อน {pct}% + ล้างสถานะร้าย 1',
   },
@@ -350,7 +355,7 @@ export const PET_PASSIVES = {
   comet: {
     support: true,   // 🎗️ ทำงานได้จากช่องซัพพอร์ต (user เคาะ 30 พ.ย. 2026)
     name: 'พรจากฟ้า', icon: '☄️',
-    parts: [{ hook: 'onRound', effect: 'cometBless', value: { heal: 12, shield: 15 }, step: { heal: 0, shield: 5 } }],
+    parts: [{ hook: 'onRound', effect: 'cometBless', value: { heal: 8, shield: 15 }, step: { heal: 0, shield: 5 } }],
     desc: 'เริ่มทุกรอบ ให้พรเพื่อน 1 ตัวที่ติดสถานะร้ายมากที่สุด (ไม่มีใครติด = ตัวที่เลือดน้อยสุด): ล้างสถานะร้ายทั้งหมด ฟื้นเลือด {heal}% และการโจมตีครั้งถัดไปที่โดนเบาลง {shield}%',
     short: 'ต้นรอบ: พรเพื่อน ล้างสถานะ · ฟื้น {heal}% · โล่ {shield}%',
   },
@@ -358,16 +363,16 @@ export const PET_PASSIVES = {
   //    เพื่อนตายจริง 1 ตัว = แค้น 1 ชั้น ATK +{pct}% ของฐาน/ชั้น + หมัดถัดไปพุ่งใส่คนฆ่า (runOnDied) · ⏳ ฟื้นเลือดรอซิม
   nemesis: {
     name: 'เงาแค้น', icon: '👤',
-    parts: [{ hook: 'onDied', effect: 'revenge', value: { pct: 30, heal: 25 }, step: { pct: 5, heal: 0 } }],
-    desc: 'ศัตรูเลือกเป็นเป้าไม่ได้ ขณะเพื่อนในทีมยังอยู่ครบ · เพื่อนตาย 1 ตัว พลังโจมตีเพิ่ม {pct}% (สะสม) ฟื้นเลือด {heal}% และการโจมตีครั้งถัดไปพุ่งใส่ตัวที่ฆ่า',
-    short: 'ซ่อนตัวจนเพื่อนล้ม · เพื่อนตาย: ATK +{pct}% ฟื้น {heal}% ไล่ล่าคนฆ่า',
+    parts: [{ hook: 'onDied', effect: 'revenge', value: { pct: 40, heal: 25, drain: 15 }, step: { pct: 5, heal: 0, drain: 0 } }],
+    desc: 'ศัตรูเลือกเป็นเป้าไม่ได้ ขณะเพื่อนในทีมยังอยู่ครบ · เพื่อนตาย 1 ตัว พลังโจมตีเพิ่ม {pct}% (สะสม) ฟื้นเลือด {heal}% และการโจมตีครั้งถัดไปพุ่งใส่ตัวที่ฆ่า · หลังจากนั้นดูดเลือด {drain}% ของดาเมจที่ทำ',
+    short: 'ซ่อนตัวจนเพื่อนล้ม · เพื่อนตาย: ATK +{pct}% ฟื้น {heal}% ดูดเลือด {drain}%',
   },
   // 🤖 โรบอท (พ.ย. 2026 · สเปก §2.4 + §8.2) — ใส่เลือดตอนสร้างตัว + ลดดาเมจรายสายใน strike() (utils/battleEngine.js)
   //    ปกป้องตัวเองเท่านั้น · หมัดแรกจากสายใหม่ยังเต็ม · ลดทอดต่อจาก 🐢 · ชั้นเก็บที่ ps.adapt[สาย]
   robot: {
     // 27 ต.ค. user: สแตคแรงขึ้น แลก ATK ลด (บทบาทแทงก์บอส) · เลขคร่าวรอซิม: 10/40 → 15/60 · ATK −{weak}%
     name: 'แมชชีนเลิร์นนิ่ง', icon: '🤖',
-    parts: [{ hook: 'onHit', effect: 'adaptArmor', value: { hp: 20, weak: 0, pct: 15, max: 60 }, step: { hp: 5, weak: 0, pct: 3, max: 5 } }],
+    parts: [{ hook: 'onHit', effect: 'adaptArmor', value: { hp: 25, weak: 0, pct: 15, max: 60 }, step: { hp: 5, weak: 0, pct: 3, max: 5 } }],
     desc: 'เริ่มการต่อสู้ เลือดสูงสุด +{hp}% · ทุกครั้งที่โดนโจมตี รับดาเมจจากสายนั้นลดลง {pct}% สะสม แยกตามสาย (สูงสุด {max}%)',
     short: 'เลือด +{hp}% · โดนสายไหน ลดดาเมจสายนั้น +{pct}% (สูงสุด {max}%)',
   },
@@ -539,6 +544,7 @@ export const STATUS_ICON = {
   // ⚠️ ไม่ใช่ 🛡️ ของ guardian ด้วยเหตุผลเดียวกัน — armorStack กับ guardian คนละความหมาย
   //    (guardian = เพื่อนรับแทนให้, armorStack = เกราะของตัวเองกันหมัดทั้งดอก) จึงเลือกไอคอนคนละตัว
   infect: '🦠', taunt: '📢', armorStack: '🏰',
+  antiHeal: '🚫',   // 🦊 ตัดฮีล (2 ธ.ค. 2026) — ลงบนทีมศัตรู
   sparkMark: '🤍',   // 🐰 มาสก์ประกายแสง (18 ต.ค. 2026) — ลงบนเป้าแบบเดียวกับ infect
   // ── ต.ค. 2569 ฟากฟ้า ──
   rarityBoost: '🌟', season: '🌏', moonPhase: '🌕',
@@ -575,6 +581,7 @@ export const STATUS_TEXT = {
   infect: 'ติดเชื้อ ยิ่งโดนตียิ่งเจ็บ', sparkMark: 'ติดประกายแสง กระต่ายตีซ้ำตามจำนวนมาสก์', taunt: 'บังคับให้ศัตรูตีตัวเอง', armorStack: 'มีเกราะกันหมัดเต็มใบ',
   // 'grit' ไม่มีคำอธิบายป้ายที่นี่โดยตั้งใจ — เหตุผลเดียวกับที่ไม่มีใน STATUS_ICON ด้านบน
   // ── ต.ค. 2569 ฟากฟ้า ──
+  antiHeal: 'ฟื้นเลือดได้น้อยลง',
   rarityBoost: 'ได้แสงนำทางตามระดับ', season: 'ส่งฤดูกาลทุกจบรอบ', moonPhase: 'หมัดวนตามข้างจันทร์',
 }
 
@@ -583,7 +590,7 @@ export const TEAM_AURA_EFFECTS = new Set(['teamHp', 'teamAtk', 'teamAtkElement',
   'elementTrinity', 'teamLifesteal', 'teamDamageReduction', 'rarityBoost'])
 /** aura ที่แผ่ใส่ "ทีมศัตรู" — ป้ายลงฝั่งตรงข้าม (ดีบัฟ) ⚠️ เฉพาะ effect ที่มาจาก part hook 'aura' เท่านั้น
  *  (aurasOf() ใน battleBuffs.js หาแค่ partsAt(p, 'aura') — เป็นค่า % คงที่ที่แผ่ทั้งทีมศัตรูตั้งแต่ต้นไฟต์) */
-export const FOE_AURA_EFFECTS = new Set(['enemyVuln'])
+export const FOE_AURA_EFFECTS = new Set(['enemyVuln', 'antiHeal'])
 /** สถานะติดตัวที่ไม่ต้องพึ่งใคร — ป้ายลงเฉพาะเจ้าตัว */
 export const SELF_STATUS_EFFECTS = new Set([
   'guardian', 'damageReduction', 'dodge', 'thorns', 'revive', 'saveAlly', 'cheatDeath', 'stackAtk', 'deathHealTeam',
@@ -613,10 +620,10 @@ export const PASSIVE_V2_CHANGED = ['cat', 'phoenix', 'cerberus', 'trex', 'wolf',
 // ป้ายบาลานซ์รอบ 2 (18 ต.ค. 2026) — ขึ้นบนการ์ด 14 วันแล้วหายเอง · รอบหน้าแทนทั้งก้อน
 // ⚠️ date = วันที่ push จริง — ถ้าเลื่อน push ให้แก้วันตาม ไม่งั้นป้ายหายเร็วกว่ากำหนด
 export const BALANCE_PATCH = {
-  date: '2026-12-01', days: 14,   // บาลานซ์รอบ 3 (user เคาะ 30 พ.ย. 2026) · คู่กับ data/patchNotes.js
-  tags: { turtle: 'buff', robot: 'buff', badger: 'buff', bat: 'buff',
-          mouse: 'nerf', hamster: 'nerf', virus: 'nerf',
-          trex: 'rework', bahamut: 'rework' },
+  date: '2026-12-02', days: 14,   // บาลานซ์รอบ 4 (user เคาะ 2 ธ.ค. 2026) · คู่กับ data/patchNotes.js
+  tags: { wolf: 'buff', nemesis: 'buff', boar: 'buff', gorilla: 'buff', qilin: 'buff', robot: 'buff',
+          comet: 'nerf', butterfly: 'nerf',
+          fox: 'rework', lion: 'rework' },
 }
 
 /** ป้ายไหนสำคัญกว่าเมื่อพื้นที่ไม่พอ — เลขน้อย = มาก่อน · ไม่อยู่ในนี้ = 50 (เรียงตามลำดับเดิม)
@@ -625,7 +632,7 @@ export const BALANCE_PATCH = {
 export const BADGE_PRIORITY = {
   infect: 0, sparkMark: 0, armorStack: 1, taunt: 2, guardian: 3, cheatDeath: 4, revive: 4, saveAlly: 4, deathHealTeam: 4,
   stackAtk: 10, atkOnHit: 10, hunt: 10, berserk: 11, giantSlayer: 11, stealStats: 12,
-  elementTrinity: 20, enemyVuln: 21, teamDamageReduction: 22, dodge: 23, thorns: 23,
+  elementTrinity: 20, enemyVuln: 21, antiHeal: 21, teamDamageReduction: 22, dodge: 23, thorns: 23,
   teamLifesteal: 30, healOnAttack: 30, teamHp: 31, teamAtk: 31, teamAtkElement: 31,
   teamCrit: 32, duoRegen: 33,
   // ── ต.ค. 2569 ฟากฟ้า ──

@@ -119,8 +119,8 @@ test('หมาป่า: บัฟเฉพาะเพื่อนสายจ
   const fistMate = mk('A1', '__blank__', 'fist')
   const paperMate = mk('A2', '__blank__', 'paper')
   applyAuras([wolf, fistMate, paperMate], [])
-  assert.equal(Math.round(fistMate.atk), 115, 'เพื่อนสายจู่โจมได้ 15%')
-  assert.equal(Math.round(wolf.atk), 115, 'ตัวหมาป่าเองก็สายจู่โจม จึงได้ด้วย')
+  assert.equal(Math.round(fistMate.atk), 118, 'เพื่อนสายจู่โจมได้ 18%')
+  assert.equal(Math.round(wolf.atk), 118, 'ตัวหมาป่าเองก็สายจู่โจม จึงได้ด้วย')
   assert.equal(paperMate.atk, 100, 'สายอื่นต้องไม่ได้อะไร')
 })
 
@@ -128,13 +128,13 @@ test('🐺🌕 หมาป่าเดียวดาย: ทีมมีหม
   const mk = (uid, id) => ({ uid, side: 'A', id, element: 'fist', hp: 100, maxHp: 100, atk: 100 })
   const solo = mk('A0', 'wolf')
   const ev = applyAuras([solo], [])
-  assert.equal(Math.round(solo.atk), Math.round(115 * 2.2))
+  assert.equal(Math.round(solo.atk), Math.round(118 * 2.2))
   assert.equal(Math.round(solo.maxHp), 220)
   assert.equal(solo.hp, solo.maxHp)
   assert.ok(ev.find(e => e.lone && e.name === 'หมาป่าเดียวดาย'))
   const pack = [mk('A0', 'wolf'), mk('A1', '__blank__')]
   const ev2 = applyAuras(pack, [])
-  assert.equal(Math.round(pack[0].atk), 115)
+  assert.equal(Math.round(pack[0].atk), 118)
   assert.ok(!ev2.some(e => e.lone))
 })
 
@@ -515,11 +515,11 @@ test('damageReduction: ลดดาเมจที่ตัวเองรับ
   } finally { delete PET_PASSIVES.__dr }
 })
 
-test('dodge (fox): หลบแล้วดาเมจเป็น 0', () => {
-  const hit = runOnHit(u('fox'), 100, u('cat'), [u('fox')], () => 0.01)
+test('dodge (ผีมอนสเตอร์ · 🦊 เลิกหลบ 2 ธ.ค. 2026): หลบแล้วดาเมจเป็น 0', () => {
+  const hit = runOnHit(u('mon-ghost'), 100, u('cat'), [u('mon-ghost')], () => 0.01)
   assert.equal(hit.dmg, 0)
   assert.equal(hit.dodged, true)
-  assert.equal(runOnHit(u('fox'), 100, u('cat'), [u('fox')], () => 0.99).dmg, 100)
+  assert.equal(runOnHit(u('mon-ghost'), 100, u('cat'), [u('mon-ghost')], () => 0.99).dmg, 100)
 })
 
 test('thorns (hedgehog): สะท้อนกลับผู้ตี', () => {
@@ -528,12 +528,12 @@ test('thorns (hedgehog): สะท้อนกลับผู้ตี', () => {
   assert.equal(r.events[0].targets[0], 'A0')
 })
 
-test('guardian (qilin): รับแทนเพื่อน 25% · เลือดผู้พิทักษ์ลดจริง', () => {
+test('guardian (qilin): รับแทนเพื่อน 20% · เลือดผู้พิทักษ์ลดจริง', () => {
   const guard = u('qilin', { uid: 'A0' })
   const weak = u('cat', { uid: 'A1', hp: 100 })
   const r = runOnHit(weak, 100, u('mouse'), [guard, weak], () => 0.5)
-  assert.equal(r.dmg, 75)
-  assert.equal(guard.hp, 975)
+  assert.equal(r.dmg, 80)
+  assert.equal(guard.hp, 980)
 })
 
 // 🔗 29 ก.ย. 2026 (user เลือกแบบ ก): ลิงก์ทั้งทีม — เดิมรับแทนเฉพาะเพื่อนที่เลือด % น้อยสุด
@@ -542,8 +542,8 @@ test('guardian: รับแทนเพื่อนทุกตัว ไม่
   const weak = u('cat', { uid: 'A1', hp: 50 })
   const mid = u('mouse', { uid: 'A2', hp: 800 })
   const r = runOnHit(mid, 100, u('cat'), [guard, weak, mid], () => 0.9)
-  assert.equal(r.dmg, 75)
-  assert.equal(guard.hp, 975)
+  assert.equal(r.dmg, 80)
+  assert.equal(guard.hp, 980)
   const self = runOnHit(guard, 100, u('cat'), [guard, weak, mid], () => 0.9)
   assert.ok(!self.events.some(e => e.fxKind === 'guard'))
 })
@@ -1933,9 +1933,9 @@ test('🦍 กอริลลา: หมัดที่ถูกดึงมา�
   const att  = u('blank',   { uid: 'A0', atk: 100 })
 
   const forced = runOnHit(gori, 100, att, [gori], () => 0.99, true)
-  assert.equal(Math.round(forced.dmg), 75)          // ลด 25% เฉพาะหมัดที่ถูกบังคับ
+  assert.equal(Math.round(forced.dmg), 65)          // ลด 35% เฉพาะหมัดที่ถูกบังคับ (25 → 35 · 2 ธ.ค. 2026)
   assert.equal(psOf(gori).rage, 1)
-  assert.equal(Math.round(gori.atk), 103)           // +3% ต่อครั้งที่โดน
+  assert.equal(Math.round(gori.atk), 104)           // +4% ต่อครั้งที่โดน (3 → 4 · 2 ธ.ค. 2026)
 
   const free = runOnHit(gori, 100, att, [gori], () => 0.99, false)
   assert.equal(Math.round(free.dmg), 100)           // ไม่ได้ถูกดึงมา = ไม่ลด
@@ -1952,8 +1952,8 @@ test('🐗 หมูป่า: ดาเมจบวกตาม % เลือ�
     return Math.round(runOnAttack(boar, foe, [foe], () => 0.5).atkMult * 100) / 100
   }
   assert.equal(mult(100), 1)      // เลือดเต็ม = ไม่ได้อะไร
-  assert.equal(mult(40), 1.84)    // หาย 60% = 6 ขั้น × 14%
-  assert.equal(mult(10), 2.26)     // หาย 90% = 9 ขั้น × 14%
+  assert.equal(mult(40), 2.08)    // หาย 60% = 6 ขั้น × 18% (14 → 18 · 2 ธ.ค. 2026)
+  assert.equal(mult(10), 2.62)     // หาย 90% = 9 ขั้น × 18%
 })
 
 test('🐗 หมูป่า: เลือดเต็ม = ไม่มี event ให้จอเล่า', () => {
@@ -2174,7 +2174,7 @@ test('👾 ไวรัส: ยังไม่ติดเชื้อ = ไม�
 
 test('👾 ไวรัส: หลบได้ก็ยังติดเชื้อและระเบิด — ใบ attack แบก pierceHits ไปให้จอเด้งเลขย่อย', () => {
   const virus = u('virus', { uid: 'A0', atk: 100 })
-  const foe   = u('fox', { uid: 'B0', side: 'B', element: 'paper', maxHp: 1000, hp: 1000 })
+  const foe   = u('mon-ghost', { uid: 'B0', side: 'B', element: 'paper', maxHp: 1000, hp: 1000 })   // 🦊 เลิกหลบ 2 ธ.ค. 2026
   runOnHit(foe, 50, virus, [foe], () => 0.99)                     // ชั้นที่ 1 (rand สูง = ไม่หลบ)
   const res = runOnHit(foe, 50, virus, [foe], () => 0)            // rand 0 = หลบแน่นอน
   assert.equal(res.dodged, true)

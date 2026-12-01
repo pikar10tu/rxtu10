@@ -375,6 +375,6 @@ test('บาลานซ์รอบ 1 (27 ก.ย. 2026): ค่าขั้น
   assert.equal(v('hedgehog', 'thorns').pct, 60)
   assert.equal(v('mouse', 'stealStats').pct, 9)
   assert.equal(v('cat', 'cheatDeath').atkPct, 80)
-  assert.equal(v('butterfly', 'healLowestAlly').pct, 20)
+  assert.equal(v('butterfly', 'healLowestAlly').pct, 12)   // 20 → 12 (2 ธ.ค. 2026 · ซัพพอร์ตแรงเกิน)
   assert.equal(v('turtle', 'teamDamageReduction').pct, 22)
 })

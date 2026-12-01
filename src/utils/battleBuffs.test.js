@@ -36,7 +36,7 @@ test('ดีบัฟข้ามฝั่ง: นกฮูกอยู่ที
 })
 
 test('สถานะติดตัว: ขึ้นเฉพาะเจ้าตัว และ self = true', () => {
-  const s = buffSources([p('fox'), p('turtle')], [p('mouse')])
+  const s = buffSources([p('mon-ghost'), p('turtle')], [p('mouse')])
   const b = find(s.A0, 'dodge')
   assert.ok(b)
   assert.equal(b.self, true)
@@ -52,7 +52,7 @@ test('คู่หู 🐳🦭: duoRegen ขึ้นครบทีมเมื
 })
 
 test('key ไม่ซ้ำในลิสต์เดียว (สอง passive ที่ให้ effect เดียวกันต้องอยู่ได้ทั้งคู่)', () => {
-  const s = buffSources([p('fox'), p('mouse')], [p('turtle')])   // dodge ทั้งคู่ แต่คนละตัว
+  const s = buffSources([p('mon-ghost'), p('mon-ghost')], [p('turtle')])   // dodge ทั้งคู่ แต่คนละตัว
   const keys = [...s.A0, ...s.A1].map(b => b.key)
   assert.equal(new Set(keys).size, keys.length)
 })
@@ -94,8 +94,8 @@ test('badgesOf: ตัดที่มาทิ้ง + ไม่เกิน STA
   assert.deepEqual(Object.keys(b[0]).sort(), ['buff', 'icon', 'key', 'label'])
 })
 
-test('badgesOf: effect ซ้ำไม่ขึ้นสองป้าย (🦊+🐭 หลบเหมือนกัน)', () => {
-  const s = buffSources([p('fox'), p('mouse')], [p('turtle')])
+test('badgesOf: effect ซ้ำไม่ขึ้นสองป้าย (👻+👻 หลบเหมือนกัน · 🦊 เลิกหลบแล้ว 2 ธ.ค. 2026)', () => {
+  const s = buffSources([p('mon-ghost'), p('mon-ghost')], [p('turtle')])
   const b = badgesOf([...s.A0, ...s.A1], STATUS_MAX)
   assert.equal(b.filter(x => x.key === 'dodge').length, 1)
 })

@@ -4,7 +4,12 @@
       <BackButton to="/play" />
       <span><Emoji char="🐾" /> โหมดเพ็ท</span>
       <HelpButton topic="pets" />
+      <!-- 📋 การปรับสมดุล (2 ธ.ค. 2026 user) — แพตช์โน้ตแบบ LoL/TFT · จุดแดง 14 วันจนกว่าจะเปิดอ่าน -->
+      <button type="button" class="ph-patch" @click="openPatch">
+        <Emoji char="📋" /> การปรับสมดุล<span v-if="patchDot" class="ph-patch-dot" aria-label="มีแพตช์ใหม่"></span>
+      </button>
     </div>
+    <PatchNotesSheet v-model:open="patchOpen" />
 
     <!-- 🎁 ตำนานตัวแรกเป็นของขวัญ (user 28 ต.ค.) — ยังไม่มีเพ็ท/ยังไม่มีตำนาน · ครั้งเดียว -->
     <button v-if="giftOn" type="button" class="ph-gift" @click="giftOpen = true">
@@ -86,6 +91,8 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import Emoji from '../components/shared/Emoji.vue'
 import SoonCard from '../components/shared/SoonCard.vue'
 import HelpButton from '../components/help/HelpButton.vue'
+import PatchNotesSheet from '../components/battle/PatchNotesSheet.vue'
+import { PATCH_NOTES, patchIsFresh } from '../data/patchNotes.js'
 import { useAuthStore } from '../stores/auth.js'
 import { useAppConfig } from '../composables/useAppConfig.js'
 import { useNavDots } from '../composables/useNavDots.js'
@@ -110,6 +117,18 @@ const { exp } = useExpedition()
 const { towerDot, arenaDot } = useNavDots()
 // 🎁 ตำนานของขวัญ · ยังไม่มีเพ็ทเลยแต่มีตั๋ว = พาไปอัญเชิญที่ร้านเพ็ทก่อน (ตั๋วต้อนรับ 50 ใบ)
 const router = useRouter()
+
+// 📋 การปรับสมดุล — จุดแดง = แพตช์ยังใหม่ (14 วัน) และเครื่องนี้ยังไม่เคยเปิดอ่านแพตช์นี้ (localStorage · พังได้ ไม่เป็นไร)
+const PATCH_SEEN_KEY = 'rxtu-patch-seen'
+const patchOpen = ref(false)
+const readSeen = () => { try { return localStorage.getItem(PATCH_SEEN_KEY) } catch { return null } }
+const patchSeen = ref(readSeen() === PATCH_NOTES.date)
+const patchDot = computed(() => patchIsFresh() && !patchSeen.value)
+function openPatch() {
+  patchOpen.value = true
+  patchSeen.value = true
+  try { localStorage.setItem(PATCH_SEEN_KEY, PATCH_NOTES.date) } catch { /* โหมดส่วนตัว — จุดแดงโผล่อีกครั้งก็ไม่เป็นไร */ }
+}
 const { toast } = useToast()
 const passiveOf = petPassiveOf
 const giftOn = computed(() => starterEligible(authStore.userData))
@@ -152,6 +171,11 @@ const expState = computed(() => expeditionState(exp.value, now.value))
 
 <style scoped>
 .ph-head { display: flex; align-items: center; gap: 8px; }
+.ph-patch { all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: inline-flex; align-items: center; gap: 4px;
+  font-size: .74rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--card, #fff);
+  border: var(--bw, 1px) solid var(--line); box-shadow: var(--pop); white-space: nowrap; }
+.ph-patch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.ph-patch-dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
 .ph-back { text-decoration: none; color: var(--ink); font-size: 1.6rem; font-weight: 800; line-height: 1; width: 24px; }
 
 /* ทางไปลุย 3 ทาง */

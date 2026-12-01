@@ -78,6 +78,8 @@ export const OPENING_EFFECTS = new Set([
   'stealStats',                                                        // hook setup — เอนจิน log ก่อน aura ทุกใบ
   'rarityBoost',                                                       // ☀️ ต.ค. 2569
   'seasonAnnounce',                                                    // 🌍 ประกาศฤดูตอนเปิดไฟต์ (แสดงผลล้วน)
+  'antiHeal',                                                          // 🦊 ออร่าตัดฮีล (2 ธ.ค. 2026)
+  'packFocus',                                                         // 🐺 ล็อกเป้าตอนเปิดไฟต์ (log หลัง aura ก่อนหมัดแรก)
 ])
 
 export const DANGER_PCT = 0.25         // เลือดเหลือไม่เกินนี้ (ยังไม่ตาย) = โซนอันตราย

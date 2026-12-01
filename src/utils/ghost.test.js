@@ -56,21 +56,21 @@ test('👤 เนเมซิส: ซ่อนขณะเพื่อนคร�
   f1.hp = 0
   const ev = runOnDied(f1, [killer], killer, team).find(e => e.effect === 'revenge')
   assert.equal(ev.amount, 1)
-  assert.equal(Math.round(nem.atk), 130)
+  assert.equal(Math.round(nem.atk), 140)   // +40% (30 → 40 · 2 ธ.ค. 2026)
   assert.equal(nem.ps.revengeOn, 'A0')
   assert.ok(!nemesisHidden(nem, team), 'เพื่อนไม่ครบ = โผล่')
   f2.hp = 0; runOnDied(f2, [killer], killer, team)
-  assert.equal(Math.round(nem.atk), 160, 'ชั้น 2 = +60% ของฐาน (ไม่ทบต้น)')
+  assert.equal(Math.round(nem.atk), 180, 'ชั้น 2 = +80% ของฐาน (ไม่ทบต้น)')
   // เหลือตัวเดียวก็เลือกได้
   assert.deepEqual(targetableFoes([nem]).map(u => u.uid), ['B0'])
 })
 
-test('🤖 โรบอท: เลือด +20% · ATK ไม่ลดแล้ว (hotfix ธ.ค. 2026) · หมัดสายเดิมเบาลงสะสม', () => {
+test('🤖 โรบอท: เลือด +25% (20 → 25 · 2 ธ.ค. 2026) · ATK ไม่ลดแล้ว (hotfix ธ.ค. 2026) · หมัดสายเดิมเบาลงสะสม', () => {
   const robo = [{ id: 'robot', rarity: 'legendary', element: 'paper', grade: 3 }]
   const plain = [{ id: 'blank', rarity: 'legendary', element: 'paper', grade: 3 }]
   const foe = [{ id: 'blank', rarity: 'legendary', element: 'paper', grade: 3 }]
   const r1 = simulateBattle(robo, foe, 5), r0 = simulateBattle(plain, foe, 5)
-  assert.ok(Math.abs(r1.base.A0.maxHp / r0.base.A0.maxHp - 1.2) < 0.02, 'เลือดสูงสุด +20% (เลขบนการ์ดปัดเป็นจำนวนเต็ม)')
+  assert.ok(Math.abs(r1.base.A0.maxHp / r0.base.A0.maxHp - 1.25) < 0.02, 'เลือดสูงสุด +25% (เลขบนการ์ดปัดเป็นจำนวนเต็ม)')
   assert.equal(r1.base.A0.atk, r0.base.A0.atk, 'ATK เท่าเดิม')
   // หมัดของศัตรูใส่โรบอท: เทียบกับไฟต์ปกติ seed เดียวกัน หมัดที่ 2 ต้องเบากว่าหมัดที่ 1 ราว 10% (variance คนละหมัด) — เช็คแนวโน้มรวม
   const hitsOn = (r) => r.log.filter(e => e.t === 'attack' && e.target === 'A0' && !e.sub).map(e => e.dmg)
