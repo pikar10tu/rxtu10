@@ -32,6 +32,18 @@ function parkWalkable(wx, wy) {
   if (PARK_LAMPS.some(([lx, ly]) => x > lx - 3 && x < lx + 3 && y > ly - 3 && y < ly + 2)) return false   // เสาไฟ
   return !PARK_TREES.some(([tx, ty]) => x > tx - 4 && x < tx + 4 && y > ty - 4 && y < ty + 1)   // โคนต้นไม้
 }
+// 🌳 ของสูงในสวนเป็นชั้นจริง (3 ธ.ค. 2026) — สไปรต์วางทับตำแหน่งเดิมในภาพพื้นเป๊ะ · เรียงหน้า/หลังด้วยโคน (base) เทียบเท้าคน
+// x = กลาง · y = ขอบล่างสไปรต์ · w/h = ขนาด · base = แนวโคน (หน่วยโลกทั้งหมด)
+const TREE_B = new Set([1, 3, 5, 7, 9, 11, 13, 15])   // ลำดับใน PARK_TREES ที่เป็น tree_b (ตาม build.py)
+const prop = (art, left, top, w, h, base) => ({ art, x: (left + w / 2) * K, y: (top + h) * K, w: w * K, h: h * K, base: base * K })
+export const PARK_PROPS = [
+  ...PARK_TREES.map(([x, y], i) => prop(TREE_B.has(i) ? 'park_tree_b' : 'park_tree_a', x - 11, y - 24, 22, 26, y - 1)),
+  ...PARK_LAMPS.map(([x, y]) => prop('park_lamp', x - 3, y - 14, 7, 16, y)),
+  prop('park_fountain_top', 154, 86, 12, 16, 101),
+]
+/** คนที่จุดเท้า (x,y) อยู่หลังของชิ้นนี้และถูกบังไหม → ทำให้ชิ้นนั้นโปร่ง */
+export const hiddenBehind = (p, x, y) => y < p.base && y > p.y - p.h && Math.abs(x - p.x) < p.w / 2 + 4
+
 const DEFAULT_GEO = { w: 160, h: 100, vw: 160, vh: 100, door: DOOR, seats: SEATS, foot: seatFoot }
 export const ZONE_GEO = {
   // speed: แมพกว้าง เดินเร็วขึ้นหน่อย (ห้องอื่น 45)

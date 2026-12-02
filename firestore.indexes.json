@@ -106,6 +106,26 @@
         { "fieldPath": "pleGroup", "order": "ASCENDING" },
         { "fieldPath": "rand", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "questions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isPublished", "order": "ASCENDING" },
+        { "fieldPath": "domain", "order": "ASCENDING" },
+        { "fieldPath": "examSets", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "rand", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "questions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isPublished", "order": "ASCENDING" },
+        { "fieldPath": "pleGroup", "order": "ASCENDING" },
+        { "fieldPath": "examSets", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "rand", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []

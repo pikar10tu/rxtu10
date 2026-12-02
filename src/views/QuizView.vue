@@ -13,7 +13,10 @@
       <div class="qv-xs-setup">
         <div class="qv-xs-tt">
           <div class="qv-xs-title">จำลองสอบ PLE-CC1</div>
-          <button class="qv-xs-info" aria-label="เกี่ยวกับโหมดนี้" @click="examInfo = true">?</button>
+          <div class="qv-xs-tools">
+            <button class="qv-xs-info" aria-label="เกี่ยวกับโหมดนี้" @click="examInfo = true">?</button>
+            <button class="qv-xs-patch" @click="openExamPatch"><Emoji char="📋" /> มีอะไรใหม่<span v-if="!examPatchSeen" class="qv-xs-dot" aria-label="มีอัปเดตใหม่"></span></button>
+          </div>
         </div>
         <p class="qv-xs-p">หน้าจอแบบ ExamPod (มั้ง) · เฉลยหลังส่ง</p>
         <BottomSheet :open="examInfo" icon="📋" title="จำลอง ExamPod" @update:open="examInfo = $event">
@@ -35,6 +38,14 @@
             <div class="qv-xs-ab-tip">อยากได้ฟีลที่สุด ทำบน iPad แล้วถอดเคสด้วย วันจริงก็ต้องถอดอยู่แล้ว 😆</div>
           </div>
         </BottomSheet>
+        <BottomSheet :open="examPatchOpen" icon="📋" title="มีอะไรใหม่ · จำลอง ExamPod" @update:open="examPatchOpen = $event">
+          <div class="qv-xs-about">
+            <div class="qv-xs-ab-h">{{ EXAM_PATCH.dateLabel }}</div>
+            <p class="qv-xs-lead">{{ EXAM_PATCH.lead }}</p>
+            <ul><li v-for="t in EXAM_PATCH.items" :key="t">{{ t }}</li></ul>
+            <div class="qv-xs-ab-tip">{{ EXAM_PATCH.outro }}</div>
+          </div>
+        </BottomSheet>
         <div v-if="examResume" class="qv-xs-resume">
           <div><b>มีชุดที่ทำค้างไว้</b> · {{ examResume.qs.length }} ข้อ · ตอบแล้ว {{ examResume.ans.filter(a => a !== null).length }}</div>
           <div class="qv-xs-mute">{{ examResumeLeft }}</div>
@@ -49,6 +60,12 @@
               <b>{{ n }}</b><small>{{ examTimeText(n) }}</small>
             </button>
           </div>
+          <div class="qv-xs-ab-h">แหล่งข้อสอบ</div>
+          <div class="qv-xs-src" role="radiogroup" aria-label="แหล่งข้อสอบ">
+            <button v-for="s in EXAM_SOURCES" :key="s.k" role="radio" :aria-checked="examSource === s.k" :class="{ on: examSource === s.k }" @click="setExamSource(s.k)">
+              <b>{{ s.label }}</b><small v-if="examSourceCount(s.k)">{{ examSourceCount(s.k).toLocaleString() }} ข้อ</small>
+            </button>
+          </div>
           <dl class="qv-xs-spec">
             <div><dt>Care</dt><dd>~{{ Math.round(examLen * .5) }}</dd></div>
             <div><dt>Sci</dt><dd>~{{ Math.round(examLen * .4) }}</dd></div>
@@ -59,7 +76,7 @@
             <li>สอบจริงจัดเป็นสถานการณ์ละ 4–6 ข้อ ชุดนี้เป็นข้อเดี่ยว</li>
             <li>พักไว้ทำต่อได้ คำตอบบันทึกในเครื่องนี้</li>
           </ul>
-          <button class="qv-xs-start" :disabled="starting" @click="startExam">{{ starting ? 'กำลังจัดชุด…' : 'เริ่มสอบ' }}</button>
+          <button class="qv-xs-start" :disabled="starting || loading" @click="startExam">{{ starting ? 'กำลังจัดชุด…' : 'เริ่มสอบ' }}</button>
         </template>
       </div>
     </template>
@@ -415,7 +432,8 @@ import { useQComments, loadQComments, qCommentCount } from '../composables/useQC
 import HelpButton from '../components/help/HelpButton.vue'
 import ExamSim from '../components/quiz/ExamSim.vue'
 import { questionImages } from '../utils/questionImages.js'
-import { EXAM_SIM_LENS, SEC_PER_Q, SAP_GROUP, examQuotas, loadExamState, clearExamState, slimQuestion, gradeExam } from '../utils/examSim.js'
+import { EXAM_SIM_LENS, SEC_PER_Q, SAP_GROUP, examQuotas, loadExamState, clearExamState, slimQuestion, gradeExam, EXAM_SOURCES, DEFAULT_EXAM_SOURCE, examSourceSets } from '../utils/examSim.js'
+import { EXAM_PATCH } from '../data/examPatch.js'
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useLeaveGuard } from '../composables/useLeaveGuard.js'
@@ -1023,6 +1041,20 @@ const examAns = ref([])     // คำตอบตอนส่ง (null = ไม�
 const examStars = ref([])
 const examResume = ref(null)
 const lsStore = typeof window !== 'undefined' ? window.localStorage : null
+// แหล่งข้อสอบ + แพตช์โน้ต (3 ธ.ค.) — จำในเครื่อง
+const EXAM_SRC_KEY = 'rx-exam-source', EXAM_PATCH_KEY = 'rx-exam-patch-seen'
+const lsGet = (k) => { try { return lsStore?.getItem(k) } catch { return null } }
+const lsSet = (k, v) => { try { lsStore?.setItem(k, v) } catch { /* โหมดส่วนตัว */ } }
+const savedSrc = lsGet(EXAM_SRC_KEY)
+const examSource = ref(EXAM_SOURCES.some(s => s.k === savedSrc) ? savedSrc : DEFAULT_EXAM_SOURCE)
+function setExamSource(k) { examSource.value = k; lsSet(EXAM_SRC_KEY, k) }
+function examSourceCount(k) {
+  const sets = examSourceSets(k, metaExamSets.value)
+  return sets ? metaExamSets.value.filter(s => sets.includes(s.name)).reduce((t, s) => t + s.count, 0) : publishedTotal.value
+}
+const examPatchOpen = ref(false)
+const examPatchSeen = ref(lsGet(EXAM_PATCH_KEY) === EXAM_PATCH.date)
+function openExamPatch() { examPatchOpen.value = true; examPatchSeen.value = true; lsSet(EXAM_PATCH_KEY, EXAM_PATCH.date) }
 const examTimeText = (n) => { const m = Math.round(n * SEC_PER_Q / 60); return m >= 120 && m % 60 === 0 ? `${m / 60} ชม.` : `${m} นาที` }
 const examResumeLeft = computed(() => {
   const s = examResume.value; if (!s) return ''
@@ -1041,11 +1073,13 @@ async function startExam() {
   try {
     const n = examLen.value
     const quota = examQuotas(n)
+    const sets = examSourceSets(examSource.value, metaExamSets.value)   // null = ทั้งคลัง
+    if (sets && !sets.length) { toast('แหล่งนี้ยังไม่มีข้อสอบ ลองเลือกแหล่งอื่น', 'error'); return }
     const [care, sciRaw, sap, law] = await Promise.all([
-      feedQuestions(quota.care + 4, { domain: 'care' }),
-      feedQuestions(quota.sci + Math.ceil(quota.sci * 0.3) + 4, { domain: 'sci' }),
-      quota.sap ? feedQuestions(quota.sap + 2, { group: SAP_GROUP }) : [],
-      feedQuestions(quota.law + 2, { domain: 'law' }),
+      feedQuestions(quota.care + 4, { domain: 'care', sets }),
+      feedQuestions(quota.sci + Math.ceil(quota.sci * 0.3) + 4, { domain: 'sci', sets }),
+      quota.sap ? feedQuestions(quota.sap + 2, { group: SAP_GROUP, sets }) : [],
+      feedQuestions(quota.law + 2, { domain: 'law', sets }),
     ])
     const sci = sciRaw.filter(q => q.pleGroup !== SAP_GROUP)
     const usable = (q) => q.isPublished && Array.isArray(q.choices) && q.choices.length >= 2 && typeof q.answer === 'number'
@@ -1057,7 +1091,7 @@ async function startExam() {
     }
     let chosen = [...take(care, quota.care), ...take(sci, quota.sci), ...take(sap, quota.sap), ...take(law, quota.law)]
     if (chosen.length < n) chosen = [...chosen, ...take([...care, ...sci, ...sap, ...law], n - chosen.length)]
-    if (chosen.length < n) chosen = [...chosen, ...take(await feedQuestions(n * 2, {}), n - chosen.length)]
+    if (chosen.length < n) chosen = [...chosen, ...take(await feedQuestions(n * 2, { sets }), n - chosen.length)]
     if (chosen.length < 5) { toast('ข้อสอบในคลังยังไม่พอจัดชุด ลองใหม่อีกครั้ง', 'error'); return }
     const qs = shuffle(chosen).map(shuffleChoices).map(slimQuestion)
     examSession.value = { qs, ans: Array(qs.length).fill(null), star: Array(qs.length).fill(false), i: 0, deadline: Date.now() + qs.length * SEC_PER_Q * 1000 }
@@ -1411,6 +1445,16 @@ async function finish() {
 .qv-head-xs { white-space: nowrap; font-size: clamp(1.05rem, 5.4vw, 1.4rem); }
 .qv-head-joke { font-size: .8em; color: var(--muted); }
 .qv-xs-tt { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.qv-xs-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.qv-xs-patch { position: relative; font: inherit; font-size: .74rem; font-weight: 600; color: #4b5563; background: #fff; border: 1px solid #d1d5db; border-radius: 999px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.qv-xs-dot { position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: #e5484d; }
+.qv-xs-src { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.qv-xs-src button { font: inherit; display: grid; gap: 2px; align-content: center; padding: 10px 6px; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; color: #1f2430; cursor: pointer; text-align: center; }
+.qv-xs-src b { font-size: .82rem; }
+.qv-xs-src small { font-size: .7rem; color: #6b7280; }
+.qv-xs-src button.on { border-color: #3b4fd8; box-shadow: inset 0 0 0 1px #3b4fd8; }
+.qv-xs-src button.on b { color: #3b4fd8; }
+.qv-xs-setup > .qv-xs-ab-h { margin: 16px 0 6px; }
 .qv-xs-info { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; color: #6b7280; font: inherit; font-weight: 700; font-size: .8rem; cursor: pointer; }
 .qv-xs-about { padding: 4px 4px 12px; color: #374151; font-size: .86rem; line-height: 1.65; }
 .qv-xs-lead { margin: 0 0 14px; font-weight: 600; color: #1f2430; }
