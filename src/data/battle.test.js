@@ -13,7 +13,7 @@ test('BATTLE_CFG ตรงกับ sim ที่จูนแล้ว', () => {
 test('buildCombatant: fist เกรด 0 legendary — bias atk↑ hp↓', () => {
   const c = buildCombatant({ id: 'trex', rarity: 'legendary', element: 'fist', grade: 0 })
   assert.equal(c.atk, 14 * 1.2)
-  assert.equal(c.maxHp, 70 * 0.85)
+  assert.equal(c.maxHp, 70 * 0.935)
   assert.equal(c.hp, c.maxHp)
   assert.equal(c.element, 'fist')
 })

@@ -8,10 +8,10 @@ test('clampGrade: คลุม 0..5', () => {
   assert.equal(clampGrade(-2), 0); assert.equal(clampGrade(9), 5); assert.equal(clampGrade(3), 3)
 })
 
-test('combatStats: legendary/fist g5 = 14×2.0×1.2 atk, 70×2.0×0.85 hp', () => {
+test('combatStats: legendary/fist g5 = 14×2.0×1.2 atk, 70×2.0×0.935 hp', () => {
   const c = combatStats({ id: 'x', rarity: 'legendary', element: 'fist', grade: 5 })
   assert.ok(Math.abs(c.atk - 33.6) < 1e-9)      // 14×2.0×1.2
-  assert.ok(Math.abs(c.maxHp - 119) < 1e-9)     // 70×2.0×0.85
+  assert.ok(Math.abs(c.maxHp - 130.9) < 1e-9)   // 70×2.0×0.935
   assert.equal(c.hp, c.maxHp)
 })
 test('combatStats: common/scissors g0 = ฐานเป๊ะ', () => {

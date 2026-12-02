@@ -20,7 +20,7 @@ export const COMBAT_BASE = {
 }
 export const COMBAT_GRADE = [1.0, 1.15, 1.32, 1.52, 1.74, 2.0]
 export const ELEMENT_BIAS = {
-  fist:     { atk: 1.2,  hp: 0.85 },
+  fist:     { atk: 1.2,  hp: 0.935 },   // 3 ธ.ค. 2026 user: เลือด +10% (เดิม 0.85 ตายไวเกิน)
   scissors: { atk: 1.0,  hp: 1.0  },
   paper:    { atk: 0.85, hp: 1.2  },
 }

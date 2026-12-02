@@ -208,7 +208,7 @@ export function useArena() {
       loseText: 'แพ้',
       // ⚠️ CLAUDE.md ข้อ 9 — userData ตรงนี้เป็นค่า "หลัง" patchUser แล้ว (เหรียญที่เพิ่งได้นับรวมด้วย)
       // ตั้งใจให้เป็นแบบนั้น: ปุ่มต้องสะท้อนว่า "ตอนนี้กดอะไรได้" ไม่ใช่ตอนก่อนเริ่มไฟต์
-      loseTip: buildLoseTip('arena', auth.userData),
+      loseTip: buildLoseTip('arena', auth.userData, { result, playerTeam: myTeam.value, botTeam: oppTeam, playerSupport: mySupport.value }),
       rewardText: coin ? `ได้รับ: ${coin.toLocaleString()} เหรียญ` : '',
     }
   }

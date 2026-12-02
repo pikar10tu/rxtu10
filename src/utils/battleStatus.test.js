@@ -98,7 +98,7 @@ test('☄️ ดาวหาง: พรตัวที่ติดสถาน�
   const out = runOnRound([comet, a, b]).find(e => e.effect === 'cometBless')
   assert.deepEqual(out.targets, ['A1'])
   assert.equal(statusN(a, 'burn') + statusN(a, 'weaken'), 0)
-  assert.equal(a.hp, 980, 'ฟื้น 8% (ลดจาก 12% · 2 ธ.ค. 2026)')
+  assert.equal(a.hp, 960, 'ฟื้น 6% (8→6 · 3 ธ.ค. 2026)')
   const { consumeBlessShield } = await import('./battleStatus.js')
   assert.equal(consumeBlessShield(a, 100).dmg, 85)
   assert.equal(consumeBlessShield(a, 100).used, false, 'ใช้หมดแล้ว')

@@ -3,6 +3,7 @@
 // เทส: node --test src/utils/loseTip.test.js
 import { PULL_COST } from './gacha.js'
 import { canUpgrade } from './petGrade.js'
+import { diagnoseLoss } from './lossDiagnosis.js'
 
 const TEXT = {
   tower: 'ทีมยังสู้ชั้นนี้ไม่ไหว — ลองเสริมทีมก่อนไต่ต่อ',
@@ -17,7 +18,7 @@ const TEXT = {
  * @param {{coins?:number, freeGachaTickets?:number, pets?:object[]}} userData
  * @returns {{text:string, actions:{label:string,to:string}[]}|null}
  */
-export function buildLoseTip(mode, userData) {
+export function buildLoseTip(mode, userData, fight = null) {
   const text = TEXT[mode]
   if (!text) return null
   const coins = userData?.coins || 0
@@ -26,5 +27,8 @@ export function buildLoseTip(mode, userData) {
   const up = { label: ready ? `⬆️ อัพขั้นเพ็ท (${ready} ตัวพร้อม)` : '⬆️ อัพขั้นเพ็ท', to: '/play/pets' }
   const pull = { label: '🎰 อัญเชิญเพ็ท', to: '/shop' }
   const actions = ready ? [up, ...(canPull ? [pull] : [])] : [...(canPull ? [pull] : []), up]
-  return { text, actions }
+  // แพ้แบบอ่านทางได้ (ฮีลเด่น / โดนบุกไว) → คำแนะนำเฉพาะไฟต์ · มีตัวนั้นในคลัง = ปุ่มจัดทีมขึ้นก่อน
+  const dx = fight ? diagnoseLoss(fight, (userData?.pets || []).map(p => p?.id || p?.species)) : null
+  if (dx?.team) actions.unshift({ label: '🧩 จัดทีม', to: '/team' })
+  return { text: dx?.text || text, actions }
 }
