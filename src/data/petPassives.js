@@ -51,7 +51,7 @@ export const PET_PASSIVES = {
     // step.start = 0 — ชั้นแถมไม่สเกลตามเกรด (เกรดสูงได้ % ต่อชั้นแรงขึ้นผ่าน step.pct อยู่แล้ว)
     // 🦖 รื้อ 30 พ.ย. 2026 (user): ตีแล้วแปะ 🥀 อ่อนแรง · ดาเมจ +pct% ต่อ "ชนิด" สถานะร้ายบนเป้า (ไวรัสกี่ชั้นก็นับ 1)
     //    เลิกสะสม ATK แบบ hunt เดิม · โค้ด hunt ยังอยู่ในเอนจินเผื่อตัวอื่น
-    parts: [{ hook: 'onAttack', effect: 'predator', value: { pct: 20 }, step: { pct: 5 } }],
+    parts: [{ hook: 'onAttack', effect: 'predator', value: { pct: 30 }, step: { pct: 5 } }],
     desc: 'ทุกครั้งที่โจมตี เป้าติดอ่อนแรง · ดาเมจ +{pct}% ต่อสถานะร้าย 1 ชนิดที่เป้ามี',
     short: 'ตีแล้วเป้าติดอ่อนแรง · ดาเมจ +{pct}% ต่อสถานะร้ายบนเป้า',
   },
@@ -212,14 +212,14 @@ export const PET_PASSIVES = {
     name: 'หมาป่าไม่เดียวดาย', icon: '🐺',
     // 🌕 กิมมิคลับ (18 ต.ค. 2026 user · ไม่เขียนในคำอธิบายโดยตั้งใจ): ทีมมีหมาป่าตัวเดียว ⇒ แบนเนอร์ "หมาป่าเดียวดาย" + เสียงหอน
     //    พลังโจมตีและเลือดสูงสุด +120% (ดู teamAtkElement ใน applyAuras)
-    parts: [{ hook: 'aura', effect: 'teamAtkElement', value: { pct: 18, element: 'fist' }, step: { pct: 1.5 }, focus: true }],
+    parts: [{ hook: 'aura', effect: 'teamAtkElement', value: { pct: 25, element: 'fist' }, step: { pct: 1.5 }, focus: true }],
     // 🎯 focus (2 ธ.ค. 2026): เริ่มไฟต์ล็อกศัตรูสุ่ม 1 ตัว สายจู่โจมรุมจนล้ม — เอนจินอ่าน part.focus (ไม่ใช่ค่าที่จูน)
     desc: 'เพื่อนสายจู่โจมทุกตัวในทีม พลังโจมตี +{pct}% · เริ่มไฟต์ล็อกศัตรู 1 ตัว ให้สายจู่โจมรุมจนล้ม',
     short: 'สายจู่โจม ATK +{pct}% · รุมเป้าเดียว',
   },
   shark: {
     name: 'เขี้ยวกระหาย', icon: '🦈',
-    parts: [{ hook: 'onAttack', effect: 'execute', value: { pct: 45, below: 45 }, step: { pct: 8, below: 3 } }],
+    parts: [{ hook: 'onAttack', effect: 'execute', value: { pct: 80, below: 55 }, step: { pct: 8, below: 3 } }],
     desc: 'ดาเมจ +{pct}% เมื่อโจมตีศัตรูที่เลือดเหลือต่ำกว่า {below}%',
     short: 'เป้าเลือดต่ำกว่า {below}%: ดาเมจ +{pct}%',
   },
@@ -228,7 +228,7 @@ export const PET_PASSIVES = {
     //    ออร่า ไม่ใช่สถานะ ⇒ ☄️ ล้างไม่ได้ · บนสนาม = หมดผลเมื่อจิ้งจอกล้ม · ซัพพอร์ต = ทั้งไฟต์ · แรงเท่ากันทุกที่
     support: true,
     name: 'เงาลวงตา', icon: '🦊',
-    parts: [{ hook: 'aura', effect: 'antiHeal', value: { pct: 50 }, step: { pct: 0 } }],
+    parts: [{ hook: 'aura', effect: 'antiHeal', value: { pct: 60 }, step: { pct: 0 } }],
     desc: 'ศัตรูทุกตัวฟื้นเลือดได้น้อยลง {pct}% ตราบที่จิ้งจอกยังอยู่',
     short: 'ศัตรูฟื้นเลือดลด {pct}%',
   },
@@ -355,7 +355,7 @@ export const PET_PASSIVES = {
   comet: {
     support: true,   // 🎗️ ทำงานได้จากช่องซัพพอร์ต (user เคาะ 30 พ.ย. 2026)
     name: 'พรจากฟ้า', icon: '☄️',
-    parts: [{ hook: 'onRound', effect: 'cometBless', value: { heal: 8, shield: 15 }, step: { heal: 0, shield: 5 } }],
+    parts: [{ hook: 'onRound', effect: 'cometBless', value: { heal: 6, shield: 15 }, step: { heal: 0, shield: 5 } }],
     desc: 'เริ่มทุกรอบ ให้พรเพื่อน 1 ตัวที่ติดสถานะร้ายมากที่สุด (ไม่มีใครติด = ตัวที่เลือดน้อยสุด): ล้างสถานะร้ายทั้งหมด ฟื้นเลือด {heal}% และการโจมตีครั้งถัดไปที่โดนเบาลง {shield}%',
     short: 'ต้นรอบ: พรเพื่อน ล้างสถานะ · ฟื้น {heal}% · โล่ {shield}%',
   },
@@ -620,8 +620,8 @@ export const PASSIVE_V2_CHANGED = ['cat', 'phoenix', 'cerberus', 'trex', 'wolf',
 // ป้ายบาลานซ์รอบ 2 (18 ต.ค. 2026) — ขึ้นบนการ์ด 14 วันแล้วหายเอง · รอบหน้าแทนทั้งก้อน
 // ⚠️ date = วันที่ push จริง — ถ้าเลื่อน push ให้แก้วันตาม ไม่งั้นป้ายหายเร็วกว่ากำหนด
 export const BALANCE_PATCH = {
-  date: '2026-12-02', days: 14,   // บาลานซ์รอบ 4 (user เคาะ 2 ธ.ค. 2026) · คู่กับ data/patchNotes.js
-  tags: { wolf: 'buff', nemesis: 'buff', boar: 'buff', gorilla: 'buff', qilin: 'buff', robot: 'buff',
+  date: '2026-12-03', days: 14,   // บาลานซ์รอบ 4 + ปรับเพิ่ม 3 ธ.ค. (user เคาะ) · คู่กับ data/patchNotes.js
+  tags: { wolf: 'buff', shark: 'buff', nemesis: 'buff', boar: 'buff', gorilla: 'buff', qilin: 'buff', robot: 'buff',
           comet: 'nerf', butterfly: 'nerf',
           fox: 'rework', lion: 'rework' },
 }

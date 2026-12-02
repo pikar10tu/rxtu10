@@ -123,7 +123,7 @@ function waveData(i) {
     rewardText: `ได้ ${ev.pt} ${run$.reward}`,
     // ชนะด่านกลางทาง = รีเพลย์ขึ้นฉากเปลี่ยนด่านแทนหน้าสรุป
     nextWave: !last && won ? { label: `ด่าน ${i + 2}/${run$.waves.length}` } : null,
-    loseTip: won ? null : buildLoseTip('dungeon', auth.userData),
+    loseTip: won ? null : buildLoseTip('dungeon', auth.userData, { result: w.result, playerTeam: run$.players, botTeam: w.bots, playerSupport: run$.sup }),
   }
 }
 
@@ -142,7 +142,7 @@ function run(tier) {
     waves.push({ result, bots })
     if (result.winner !== 'A') break
   }
-  run$ = { tier, players, waves, at: 0, reward: dunReward(tier, wins.value), done: false }
+  run$ = { tier, players, sup, waves, at: 0, reward: dunReward(tier, wins.value), done: false }
   replay.value = waveData(0)
 }
 

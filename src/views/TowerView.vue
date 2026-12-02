@@ -262,7 +262,7 @@ async function onFight() {
     // แพ้แล้วต้องมีทางไปต่อ — ปุ่มเลือกตามเหรียญ/ตั๋วที่มีอยู่จริง ณ ตอนนี้
     if (r) replay.value = {
       ...r,
-      loseTip: buildLoseTip('tower', authStore.userData),
+      loseTip: buildLoseTip('tower', authStore.userData, r),
       arenas: { top: 'tower', bot: rosterArena(authStore.userData) },   // ครึ่งบน = พื้นหอคอย · ครึ่งล่าง = สนามเรา
       // รางวัลเดียวของหอคอยคือรายได้/วัน — จอชนะต้องพูดเรื่องเงิน ไม่ใช่แค่ "ขึ้นชั้น"
       rewardText: (autoOn.value ? `⏩ ไต่ต่อเนื่องชั้นที่ ${autoCount.value + (r.won ? 1 : 0)} · ` : '') + (gainOfFight > 0

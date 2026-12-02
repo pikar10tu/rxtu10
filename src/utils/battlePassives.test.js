@@ -119,8 +119,8 @@ test('หมาป่า: บัฟเฉพาะเพื่อนสายจ
   const fistMate = mk('A1', '__blank__', 'fist')
   const paperMate = mk('A2', '__blank__', 'paper')
   applyAuras([wolf, fistMate, paperMate], [])
-  assert.equal(Math.round(fistMate.atk), 118, 'เพื่อนสายจู่โจมได้ 18%')
-  assert.equal(Math.round(wolf.atk), 118, 'ตัวหมาป่าเองก็สายจู่โจม จึงได้ด้วย')
+  assert.equal(Math.round(fistMate.atk), 125, 'เพื่อนสายจู่โจมได้ 25%')
+  assert.equal(Math.round(wolf.atk), 125, 'ตัวหมาป่าเองก็สายจู่โจม จึงได้ด้วย')
   assert.equal(paperMate.atk, 100, 'สายอื่นต้องไม่ได้อะไร')
 })
 
@@ -128,13 +128,13 @@ test('🐺🌕 หมาป่าเดียวดาย: ทีมมีหม
   const mk = (uid, id) => ({ uid, side: 'A', id, element: 'fist', hp: 100, maxHp: 100, atk: 100 })
   const solo = mk('A0', 'wolf')
   const ev = applyAuras([solo], [])
-  assert.equal(Math.round(solo.atk), Math.round(118 * 2.2))
+  assert.equal(Math.round(solo.atk), Math.round(125 * 2.2))
   assert.equal(Math.round(solo.maxHp), 220)
   assert.equal(solo.hp, solo.maxHp)
   assert.ok(ev.find(e => e.lone && e.name === 'หมาป่าเดียวดาย'))
   const pack = [mk('A0', 'wolf'), mk('A1', '__blank__')]
   const ev2 = applyAuras(pack, [])
-  assert.equal(Math.round(pack[0].atk), 118)
+  assert.equal(Math.round(pack[0].atk), 125)
   assert.ok(!ev2.some(e => e.lone))
 })
 

@@ -86,13 +86,16 @@ function ev(unit, p, part, extra = {}) {
   return { t: 'passive', uid: unit.uid, side: unit.side, petId: unit.id, name: p.name, icon: p.icon, effect: part.effect, ...extra }
 }
 
+/** % เลือดสำหรับจอ — ยังไม่ตาย (0 < hp) ห้ามปัดเป็น 0 (จออ่าน 0 = ตาย แล้วเห็นศพตีต่อ · 3 ธ.ค. 2026) */
+export const hpPctOf = (u) => (u.hp > 0 ? Math.max(1, Math.round((u.hp / u.maxHp) * 100)) : 0)
+
 /** ฟื้นเลือดให้ unit แล้วคืน { amount, hpPct } — amount = เลือดจริงที่ฟื้นได้ (ไม่ใช่ % ของ passive)
  *  ⚠️ ผู้เล่นต้องเห็นเลขจริง (+15) ไม่ใช่ % ของสูตร และหลอดเลือดต้องขยับตาม */
 function healUnit(u, pct) {
   const before = u.hp
-  if (!canHeal(u)) return { amount: 0, hpPct: Math.round((u.hp / u.maxHp) * 100) }   // 🚫 ห้ามฟื้น
+  if (!canHeal(u)) return { amount: 0, hpPct: hpPctOf(u) }   // 🚫 ห้ามฟื้น
   u.hp = Math.min(u.maxHp, u.hp + healGain(u, pctOf(u.maxHp, pct)))
-  return { amount: Math.round(u.hp - before), hpPct: Math.round((u.hp / u.maxHp) * 100) }
+  return { amount: Math.round(u.hp - before), hpPct: hpPctOf(u) }
 }
 
 /** เพื่อนร่วมทีมที่ยังไม่ตายและเลือดพร่องที่สุด (คืน null ถ้าไม่มีใครพร่อง) */
@@ -426,7 +429,7 @@ export function runOnRoundEnd(team, foes, rand) {
           t.hp = Math.min(t.maxHp, t.hp + healGain(t, (t.maxHp - t.hp) * v.rain / 100))
           const amount = Math.round(t.hp - before)
           if (amount > 0) out.push(ev(u, p, part, { effect: 'seasonRain', name: s.label, icon: s.icon, targets: [t.uid], amount,
-            hpPct: Math.round((t.hp / t.maxHp) * 100), fxKind: 'heal' }))
+            hpPct: hpPctOf(t), fxKind: 'heal' }))
         }
       } else {
         // 🎲 ดึง rand ศัตรูละ 1 ครั้ง ตามลำดับช่อง (deterministic)
@@ -685,7 +688,7 @@ export function runOnDealt(attacker, attTeam, dealt) {
     const amount = Math.round(t.hp - before)
     if (amount > 0 || hasBad) {
       if (amount > 0) out.events.push(ev(attacker, ap, part, { targets: [t.uid], amount,
-        hpPct: Math.round((t.hp / t.maxHp) * 100), fxKind: 'heal' }))
+        hpPct: hpPctOf(t), fxKind: 'heal' }))
       // 🦄 ล้างสถานะ (18 ต.ค. 2026 user ทาง B): ลดสถานะร้ายบนเป้านั้นอย่างละ 1
       //    อ่านจากทะเบียนสถานะ (cleanseOne) — สถานะใหม่ทุกตัวล้างได้เองโดยไม่ต้องแก้ตรงนี้
       const left = cleanseOne(t)
@@ -705,7 +708,7 @@ export function runOnDealt(attacker, attTeam, dealt) {
     attacker.hp = Math.min(attacker.maxHp, attacker.hp + healGain(attacker, pctOf(dealt, v.drain)))
     const amount = Math.round(attacker.hp - before)
     if (amount > 0) out.events.push(ev(attacker, ap, part, { effect: 'selfDrain', targets: [attacker.uid], amount,
-      hpPct: Math.round((attacker.hp / attacker.maxHp) * 100), fxKind: 'heal', sub: true }))
+      hpPct: hpPctOf(attacker), fxKind: 'heal', sub: true }))
   }
 
   // ดูดเลือดของทีม (teamLifesteal) — applyAuras แปะ % ไว้บนตัวละคร ที่นี่คือที่เดียวที่รู้ดาเมจจริง
@@ -719,7 +722,7 @@ export function runOnDealt(attacker, attTeam, dealt) {
       out.events.push({
         t: 'passive', uid: attacker.uid, side: attacker.side, petId: attacker.id,
         name: 'ดูดเลือด', icon: '🩸', effect: 'teamLifesteal', targets: [attacker.uid],
-        amount, hpPct: Math.round((attacker.hp / attacker.maxHp) * 100), fxKind: 'heal',
+        amount, hpPct: hpPctOf(attacker), fxKind: 'heal',
       })
     }
   }
@@ -1002,7 +1005,7 @@ export function runOnDeath(unit, team, attacker = null, support = null) {
         out.counter = { target: attacker, mult: pctOf(unit.atk, v.counterPct) }
       }
       out.events.push(ev(unit, p, part, { targets: [unit.uid], amount: Math.round(unit.hp),
-        hpPct: Math.round((unit.hp / unit.maxHp) * 100), fxKind: 'revive' }))
+        hpPct: hpPctOf(unit), fxKind: 'revive' }))
       return out
     }
     if (part.effect === 'cheatDeath') {
