@@ -28,6 +28,13 @@
       <div v-for="(c, i) in zoneCounters(viewZone)" :key="'c' + i" class="fo-ent fo-desk" :style="entStyle(c[0], c[1], c[1] + 8.4)">
         <img :src="ART['desk_' + viewZone]" alt="" draggable="false">
       </div>
+      <!-- 🌳 ต้นไม้/เสาไฟ/ยอดน้ำพุ: คนเดินหลังแล้วโดนบัง · มีคนอยู่หลัง = โปร่ง · fo-tint ในตัว = สีตามเวลาเท่าภาพพื้น -->
+      <template v-if="viewZone === 'forest'">
+        <div v-for="(t, i) in PARK_PROPS" :key="'pk' + i" class="fo-ent fo-prop" :class="{ see: propSee[i] }" :style="[entStyle(t.x, t.y, t.base), { width: t.w / G.w * 100 + '%' }]" aria-hidden="true">
+          <img :src="ART[t.art]" alt="" draggable="false">
+          <div class="fo-tint" :style="{ maskImage: `url(${ART[t.art]})`, webkitMaskImage: `url(${ART[t.art]})` }"></div>
+        </div>
+      </template>
       <template v-for="p in others" :key="p.uid">
         <div v-if="pos[p.uid]" class="fo-ent fo-av" :class="[{ walk: pos[p.uid].walking, away: p.away }, ringFx.cls[p.uid] && 'rg-' + ringFx.cls[p.uid]]" :style="avStyle(p.uid, pos[p.uid])">
           <div class="fo-label"><span class="fo-nm">{{ p.name }}<template v-if="narrow"> <Emoji :char="p.away ? '💤' : STATUS_ICON[p.st] || '💤'" /></template></span><span v-if="!narrow" class="fo-st"><Emoji :char="p.away ? '💤' : STATUS_ICON[p.st] || '💤'" /> {{ p.away ? 'พักสายตา' : stText(p.st) }}</span></div>
@@ -265,7 +272,7 @@ import { dollOf } from '../utils/doll.js'
 import { decodeDoll, encodeDoll } from '../utils/dollCode.js'
 import { serverTimestamp } from 'firebase/database'
 import { useFocusRoom } from '../composables/useFocusRoom.js'
-import { COUNTERS, geoOf, seatSpot, freeSeatOf, standOf } from '../utils/focusLayout.js'
+import { COUNTERS, geoOf, seatSpot, freeSeatOf, standOf, PARK_PROPS, hiddenBehind } from '../utils/focusLayout.js'
 import { PLE_CC_DATE } from '../firebase/config.js'
 import { dayKey } from '../utils/dailyChallenge.js'
 import { increment } from 'firebase/firestore'
@@ -479,6 +486,12 @@ function stopAllWalks() { rafs.forEach(id => cancelAnimationFrame(id)); rafs.cle
 
 // ตำแหน่งที่วาดของเพื่อน — เป้าหมายเปลี่ยน = เดินไปตามทาง · คนเพิ่งเข้า = เดินจากประตู
 const pos = reactive({})
+const propSee = computed(() => {
+  if (viewZone.value !== 'forest') return []
+  const at = others.value.map(p => pos[p.uid]).filter(Boolean)
+  if (fm.state.active && !peeking.value) at.push(me)
+  return PARK_PROPS.map(t => at.some(o => hiddenBehind(t, o.x, o.y)))
+})
 let viewedAt = Date.now()   // เพิ่งเปิดหน้า/เพิ่งสลับห้องที่ดู
 watch(others, (list) => {
   const seen = new Set()
@@ -918,6 +931,10 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-ent { position: absolute; transform: translate(-50%, -100%); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
 .fo-desk { width: calc(54 / 160 * 100%); transform: translate(-50%, -30%); }
 .fo-desk img { width: 100%; display: block; }
+.fo-prop { isolation: isolate; transition: opacity .2s; }
+.fo-prop.see { opacity: .45; }
+.fo-prop img { width: 100%; display: block; }
+.fo-prop .fo-tint { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; image-rendering: pixelated; }
 .fo-doll { line-height: 0; }
 .fo-av.away { opacity: .5; }
 .fo-av.walk .fo-doll { animation: fo-step .25s steps(2) infinite; }
