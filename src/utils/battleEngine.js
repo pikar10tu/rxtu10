@@ -8,7 +8,7 @@ import { elementBeats } from '../data/index.js'
 import { weeklyRules, statMult } from '../data/pvpWeekly.js'
 import {
   applyForms, runSetup, applyAuras, initHunt, runOnStart, runOnRound, runOnRoundEnd, runOnAttack, runOnHit, runOnDealt, runOnDeath, runOnKill, runOnAnyDeath, runOnDied, statsSnapshot,
-  tauntTargetOf, psOf, windupOf, targetableFoes, storedPowerMult,
+  hpPctOf, tauntTargetOf, psOf, windupOf, targetableFoes, storedPowerMult,
 } from './battlePassives.js'
 import { PET_PASSIVES, partWithEffect, passiveValueAt } from '../data/petPassives.js'
 import { STATUSES } from '../data/statuses.js'
@@ -149,7 +149,9 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     // onHit: guardian (เพื่อนรับแทน) → dodge → ลดดาเมจ → หนาม  (มุมของ "ผู้รับ" ล้วน)
     const attTeam = att.side === 'A' ? A : B
     const hitRes = runOnHit(tg, Math.max(0, mult), att, foes, rand, forced)
-    for (const e of hitRes.events) log.push(e)
+    // 🌵 ใบหนามลงหลังใบหมัด (3 ธ.ค. 2026): เดิมลงก่อน ⇒ จอหักเลือดคนตีจน 0 แล้วค่อยเล่นหมัดของเขา = ศพตีต่อ
+    const thornEvents = hitRes.events.filter(e => e.fxKind === 'thorns')
+    for (const e of hitRes.events) if (e.fxKind !== 'thorns') log.push(e)
     // 🤖 โรบอท: ลดดาเมจจากสายของคนตี ตามชั้นที่สะสมของสายนั้น · หมัดที่โดนจริง (dmg > 0) ค่อยสะสมเพิ่ม
     //    (หมัดแรกจากสายใหม่ยังเต็ม · หลบ/เกราะกัน = ไม่นับ · หมัดลูกนับทุกครั้ง) · ไม่ยิง event (เลี่ยงจังหวะช้า)
     { const rp = partWithEffect(PET_PASSIVES[tg.id], 'adaptArmor')
@@ -175,29 +177,6 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     // ยังอยู่ใน beat เดิม และ attack event คิด dmg จาก before-after อยู่แล้ว หลอดเลือดจึงตรงเอง
     if (hitRes.pierce > 0) tg.hp -= hitRes.pierce
     if (hitRes.thorns > 0 && att !== wraithActing) att.hp -= hitRes.thorns   // 👻 วิญญาณโดนหนามไม่ได้
-    // เกราะสะท้อน — ใส่ศัตรูทุกตัวของผู้รับ ผ่าน strike() ปกติ (โดนสายลดของฝั่งนั้นตามสเปก)
-    // 🔒 sub: true ⇒ อยู่ beat เดิม ไม่เพิ่มจังหวะ · reflecting กันไม่ให้เกราะฝั่งตรงข้ามสะท้อนกลับมาวนไม่รู้จบ
-    // ⚠️ ต้อง finally: ถ้าอะไรใน strike/runOnHit/runOnDeath/runOnAnyDeath ที่ซ้อนอยู่ throw ขึ้นมา
-    //    แล้วไม่มี finally, reflecting จะค้าง true ไปตลอดไฟต์ที่เหลือ ⇒ เกราะทุกตัวหลังจากนั้นเงียบสนิทไม่มีใครรู้
-    // 🔑 ตั้งใจให้อยู่ "ก่อน" การเช็คตายของตัวที่มีเกราะ (let dead = ... ข้างล่าง) — เกราะโปรกในหมัดที่
-    //    ฆ่าเจ้าของมันเอง (เช่นโดนเชื้อระเบิดผ่าน pierce ในหมัดเดียวกัน) ก็ยังต้องสะท้อนครบทั้งชุด
-    //    เพราะมันโปรกไปแล้วตอนรับหมัดนั้น ⇒ **ไม่ใช่บั๊ก อย่า "แก้" ด้วยการเลื่อนลงไปใต้ if (dead)**
-    if (hitRes.reflect > 0 && !reflecting) {
-      reflecting = true
-      try {
-        const victims = alive(att.side === 'A' ? A : B)
-        for (const v of victims) {
-          // 🔴 victims เป็น snapshot ตั้งแต่ก่อนเข้าลูป แต่เป้าตายกลางลูปได้จริง (เช่นไปรับแทนเพื่อน
-          //    ตามกฎ guardian ในก้อนสะท้อนใบก่อนหน้า) — ตีศพซ้ำ = runOnDeath รอบสอง อาจกินสิทธิ์
-          //    revive ทิ้งฟรี · ลูป cleave ของ hit() กันด้วยเช็คเดียวกันนี้อยู่แล้ว
-          if (v.hp <= 0) continue
-          strike(tg, v, att.side === 'A' ? A : B, hitRes.reflect, { crit: false, eff: 'neutral' }, true)
-        }
-      } finally {
-        reflecting = false
-      }
-    }
-
     // 🔴 รีวิวรอบ 2 (6 ก.ย.): ตายหนึ่งครั้งต้องรันฮุคครั้งเดียว — ทางเดินซ้อน (X ตี Y ที่มีเกราะสะท้อน ⇒
     //    Y ยิงสะท้อนใส่ v ผ่าน strike() ชั้นใน ⇒ Y โดนหนามของ v สวนตายกลางชั้นใน ⇒ resolveSilentDeath
     //    รันฮุคของ Y ไปแล้วรอบหนึ่งด้วยผู้ฆ่า=v) ทำให้ tg ของ strike() ชั้นนอกนี้ (=Y ตัวเดียวกัน) ตายอยู่แล้ว
@@ -227,11 +206,36 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
       targetHpAfter: hpAtHit > 0 ? Math.max(1, Math.round(hpAtHit)) : 0, dead: false,
     }
     log.push(entry)
+    // หนาม: แบกเลือดจริงหลังโดน (จอเคยหักเองจากเลขที่ปัดแล้ว เพี้ยนสะสมจนแตะ 0 ทั้งที่ยังไม่ตาย)
+    for (const e of thornEvents) { e.hpPct = att === wraithActing ? 0 : Math.max(0, att.hp / att.maxHp * 100); log.push(e) }
+    // 🔑 สะท้อนต้องอยู่หลังใบหมัดแม่ใน log (3 ธ.ค.) — เดิมก่อน ⇒ คนตีตายบนจอก่อนหมัดตัวเองเล่น
+    // เกราะสะท้อน — ใส่ศัตรูทุกตัวของผู้รับ ผ่าน strike() ปกติ (โดนสายลดของฝั่งนั้นตามสเปก)
+    // 🔒 sub: true ⇒ อยู่ beat เดิม ไม่เพิ่มจังหวะ · reflecting กันไม่ให้เกราะฝั่งตรงข้ามสะท้อนกลับมาวนไม่รู้จบ
+    // ⚠️ ต้อง finally: ถ้าอะไรใน strike/runOnHit/runOnDeath/runOnAnyDeath ที่ซ้อนอยู่ throw ขึ้นมา
+    //    แล้วไม่มี finally, reflecting จะค้าง true ไปตลอดไฟต์ที่เหลือ ⇒ เกราะทุกตัวหลังจากนั้นเงียบสนิทไม่มีใครรู้
+    // 🔑 ตั้งใจให้อยู่ "ก่อน" การเช็คตายของตัวที่มีเกราะ (let dead = ... ข้างล่าง) — เกราะโปรกในหมัดที่
+    //    ฆ่าเจ้าของมันเอง (เช่นโดนเชื้อระเบิดผ่าน pierce ในหมัดเดียวกัน) ก็ยังต้องสะท้อนครบทั้งชุด
+    //    เพราะมันโปรกไปแล้วตอนรับหมัดนั้น ⇒ **ไม่ใช่บั๊ก อย่า "แก้" ด้วยการเลื่อนลงไปใต้ if (dead)**
+    if (hitRes.reflect > 0 && !reflecting) {
+      reflecting = true
+      try {
+        const victims = alive(att.side === 'A' ? A : B)
+        for (const v of victims) {
+          // 🔴 victims เป็น snapshot ตั้งแต่ก่อนเข้าลูป แต่เป้าตายกลางลูปได้จริง (เช่นไปรับแทนเพื่อน
+          //    ตามกฎ guardian ในก้อนสะท้อนใบก่อนหน้า) — ตีศพซ้ำ = runOnDeath รอบสอง อาจกินสิทธิ์
+          //    revive ทิ้งฟรี · ลูป cleave ของ hit() กันด้วยเช็คเดียวกันนี้อยู่แล้ว
+          if (v.hp <= 0) continue
+          strike(tg, v, att.side === 'A' ? A : B, hitRes.reflect, { crit: false, eff: 'neutral' }, true)
+        }
+      } finally {
+        reflecting = false
+      }
+    }
     if (!sub) lastDodged = !!hitRes.dodged   // หมัดหลักเท่านั้น — หมัดลูก/หมัดสวนไม่ทับ (รีวิว 28 ต.ค.)
     const killerOf = controlBy || att   // 👽 หมัดควบคุม = เอเลี่ยนเป็นคนฆ่า
     // announced: true — ใบ 'attack' ข้างบนแบก dead ของเป้าหลักเองอยู่แล้ว
     // ไม่ต้องมีใบการตายเงียบซ้อนอีกใบ (สเปก §4.1) · อีก 3 จุดที่เรียกใช้ค่าเริ่มต้น false ถูกต้องแล้ว
-    let dead = hpAtHit <= 0
+    let dead = tg.hp <= 0   // อ่านหลังก้อนสะท้อน (ผู้รับอาจโดนสวนตาย/ฟื้นระหว่างนั้น)
     if (dead) dead = resolveSilentDeath(tg, killerOf, { announced: true })
     entry.dead = dead
     // 🔴 สเปก §7.6: ตายเงียบ 2 ทางที่เหลือของ strike() นี้ — หนาม (att โดนสวนตอนบรรทัด 81) และ guardian
@@ -434,7 +438,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     const d = STATUSES[id]
     log.push({ t: 'passive', uid: u.uid, side: u.side, petId: u.id, name: d.name, icon: d.icon,
       effect: 'statusTick', statusId: id, left, inst, targets: [u.uid], fxKind: 'damage', amount: Math.round(before - Math.max(0, u.hp)),
-      hpPct: Math.max(0, Math.round((Math.max(0, u.hp) / u.maxHp) * 100)) })
+      hpPct: hpPctOf(u) })
     if (u.hp > 0) return
     const foesOf = u.side === 'A' ? B : A
     let killer = from && from.side !== u.side ? from : null
@@ -451,7 +455,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
         const d = STATUSES[r.id]
         log.push({ t: 'passive', uid: u.uid, side: u.side, petId: u.id, name: d.name, icon: d.icon,
           effect: 'statusTick', statusId: r.id, left: r.left, targets: [u.uid], fxKind: 'heal', amount: Math.round(u.hp - before),
-          hpPct: Math.round((u.hp / u.maxHp) * 100) })
+          hpPct: hpPctOf(u) })
       }
     }
   }
@@ -476,7 +480,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
       v.hp -= v.maxHp * ufoVal(u).drop / 100
       log.push({ t: 'passive', uid: u.uid, side: u.side, petId: u.id, name: p.name, icon: p.icon,
         effect: 'ufoDrop', targets: [v.uid], fxKind: 'damage', amount: Math.round(before - Math.max(0, v.hp)),
-        hpPct: Math.max(0, Math.round((Math.max(0, v.hp) / v.maxHp) * 100)) })
+        hpPct: hpPctOf(v) })
       if (v.hp <= 0) resolveSilentDeath(v, u)
     }
   }
@@ -511,6 +515,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
   //    pending = uid ที่ยังไม่ได้ตาในรอบนี้ · null = ต้องเปิดรอบใหม่ก่อนตาถัดไป
   //    ตัวที่ตายกลางรอบไม่ต้องรอ · ตาที่ถูกข้าม (แช่แข็ง) นับเป็นตาแล้ว · ตีต่อของโอนิไม่ใช่ตาใหม่
   let pending = null
+  let otBefore = null   // 🔥 % เลือดสองฝั่งก่อนโดนสนามเดือดรอบล่าสุด — ตัดสินเมื่อล้มหมดพร้อมกัน
   const startRound = () => {
     round++; log.push({ t: 'round', n: round })
     // 🔥 สนามเดือด (ตาข่ายกันตก) — ตั้งตัวคูณฮีลก่อนสกิลต้นรอบทุกตัว
@@ -518,17 +523,18 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     const fatigue = otOn ? Math.max(0, 1 - ot.healDrop * (round - ot.from + 1) / 100) : null
     for (const u of [...A, ...B, supA, supB].filter(Boolean)) { u.fatigueHeal = fatigue }
     if (otOn) {
-      const pct = ot.dmgPct + ot.dmgStep * (round - ot.from)
+      const otPct = ot.dmgPct + ot.dmgStep * (round - ot.from)
+      otBefore = { A: pct(A), B: pct(B) }
       const on = [...alive(A), ...alive(B)].filter(u => !u.ps?.away)
       const amounts = {}, hpMap = {}
       for (const u of on) {
         const before = u.hp
-        u.hp -= u.maxHp * pct / 100
+        u.hp -= u.maxHp * otPct / 100
         amounts[u.uid] = Math.round(before - Math.max(0, u.hp))
-        hpMap[u.uid] = Math.max(0, Math.round((Math.max(0, u.hp) / u.maxHp) * 100))
+        hpMap[u.uid] = hpPctOf(u)
       }
       if (on.length) log.push({ t: 'passive', uid: on[0].uid, side: on[0].side, petId: null, name: 'สนามเดือด', icon: '🔥',
-        effect: 'overtime', fxKind: 'damage', targets: on.map(u => u.uid), amount: 0, amounts, hpMap, pct, healLeft: fatigue })
+        effect: 'overtime', fxKind: 'damage', targets: on.map(u => u.uid), amount: 0, amounts, hpMap, pct: otPct, healLeft: fatigue })
       for (const u of on) if (u.hp <= 0) {
         const foesOf = u.side === 'A' ? B : A
         const killer = alive(foesOf).sort((a, b) => b.atk - a.atk)[0] || foesOf[0]
@@ -589,7 +595,7 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
         if (hv.drain) att.hp -= att.maxHp * hv.drain / 100
         log.push({ t: 'passive', uid: holder.uid, side: holder.side, petId: holder.id, name: p.name, icon: p.icon,
           effect: 'ufoDrain', targets: [att.uid], fxKind: 'damage', amount: Math.round(before - Math.max(0, att.hp)),
-          left: Math.max(0, hv.turns - h.turns), hpPct: Math.max(0, Math.round((Math.max(0, att.hp) / att.maxHp) * 100)) })
+          left: Math.max(0, hv.turns - h.turns), hpPct: hpPctOf(att) })
         if (att.hp <= 0) { holder.ps.ufo = null; att.ps.away = false; resolveSilentDeath(att, holder) }
         else {
           // ⏳ สถานะของตัวที่อยู่ในยานเดินต่อ (user 28 ต.ค. กติกา 7): ข้ามตาลด · 😱 หัก · ท้ายตาทำงาน
@@ -666,13 +672,15 @@ export function simulateBattle(teamA, teamB, seed, opts = {}) {
     if (standing(A).length && standing(B).length) endRoundIfDone()
   }
 
-  const pct = (t) => { const max = t.reduce((s, f) => s + f.maxHp, 0); return max ? t.reduce((s, f) => s + Math.max(0, f.hp), 0) / max : 0 }
+  function pct(t) { const max = t.reduce((s, f) => s + f.maxHp, 0); return max ? t.reduce((s, f) => s + Math.max(0, f.hp), 0) / max : 0 }
   releaseStranded()   // 🛸 หมดเวลาตอนอีกฝั่งเหลือแต่ตัวที่ถูกดูด = ปล่อยกลับก่อนตัดสิน (รีวิว 28 ต.ค.)
   const aAlive = standing(A).length > 0, bAlive = standing(B).length > 0
   const hpPctA = pct(A), hpPctB = pct(B)
   let winner
   if (aAlive && !bAlive) winner = 'A'
   else if (bAlive && !aAlive) winner = 'B'
+  // ล้มหมดพร้อมกันในสนามเดือด (3 ธ.ค. 2026): เดิม 0 เท่ากัน = ยกให้ฝั่งบุกเสมอ → ดู % เลือดก่อนโดน · เท่ากันอีก = เสี่ยงเหรียญ (seed เดิม)
+  else if (!aAlive && !bAlive && otBefore) winner = otBefore.A > otBefore.B ? 'A' : otBefore.B > otBefore.A ? 'B' : (rand() < 0.5 ? 'A' : 'B')
   else winner = hpPctA >= hpPctB ? 'A' : 'B'
 
   log.push({ t: 'end', winner, rounds: round, hpPctA, hpPctB })

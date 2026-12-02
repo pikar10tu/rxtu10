@@ -1186,10 +1186,14 @@ function firePassiveFx(e) {
 
   // ── หลอดเลือด: ฮีล/ฟื้น/รับแทน ทำให้เลือดเปลี่ยนโดยไม่มี attack event
   //    ถ้าไม่อัปเดตตรงนี้ หลอดจะค้างค่าเดิมทั้งที่เลขเด้งขึ้นแล้ว (ผู้เล่นเห็นขัดกันทันที)
-  if (typeof e.hpPct === 'number' && on[0]) { hp.value = { ...hp.value, [on[0]]: e.hpPct }; setDead(on[0]) }
+  if (typeof e.hpPct === 'number' && on[0]) {
+    hp.value = { ...hp.value, [on[0]]: e.hpPct }
+    if (e.fxKind !== 'thorns' || e.hpPct > 0) setDead(on[0])   // หนามฆ่า = ใบตายเงียบตามมาเล่น KO เอง ห้ามเทาก่อน
+  }
   // 🗓️ เอฟเฟกต์ประจำสัปดาห์ (ไหม้/น้ำพุจบรอบ) — event เดียวครอบทุกตัว เลือด/เลขต่อ uid มาใน hpMap/amounts
   if (e.hpMap) {
     hp.value = { ...hp.value, ...e.hpMap }
+    for (const u of Object.keys(e.hpMap)) if (e.hpMap[u] > 0) setDead(u)   // ยังอยู่ = ถอดการ์ดเทาที่อาจค้าง (ตัวที่ตายมีใบ KO ของตัวเอง)
     const heal = e.fxKind === 'heal'
     for (const t of on) if (e.amounts?.[t] > 0) fx?.pop(t, { dmg: e.amounts[t], heal, weight: 0.4 })
   }
@@ -1211,8 +1215,9 @@ function firePassiveFx(e) {
     for (const t of on) {
       const max = maxHp[t] || 0
       if (!max) continue
+      const exact = typeof e.hpPct === 'number'   // log ใหม่แบกเลือดจริงมาแล้ว (หนาม) ห้ามหักซ้ำ · log เก่าคิดเอง
       const raw = (next[t] ?? 100) - (e.amount / max) * 100                          // ตัวหารเดียวกับ applyImpact
-      next[t] = raw > 0 ? Math.max(0.01, raw) : 0   // เหลือนิดเดียวห้ามปัดเป็น 0 (= การ์ดเทาทั้งที่ยังไม่ตาย)
+      if (!exact) next[t] = raw > 0 ? Math.max(0.01, raw) : 0   // เหลือนิดเดียวห้ามปัดเป็น 0 (= การ์ดเทาทั้งที่ยังไม่ตาย)
       fx?.pop(t, { dmg: e.amount, weight: e.fxKind === 'thorns' ? 0.3 : 0.55 })   // หนามเป็นเลขรอง ห้ามแย่งหมัดหลัก
     }
     hp.value = next
