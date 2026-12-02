@@ -28,6 +28,30 @@ export function examQuotas(n, rng = Math.random) {
   return { care, sci, sap, law }
 }
 
+// ── แหล่งข้อสอบ (3 ธ.ค. 2026) — แบ่งจากชื่อชุด examSets · ชุดที่ไม่เข้าแพทเทิร์นอยู่ใน "ทั้งหมด" อย่างเดียว ──
+export const EXAM_SOURCES = [
+  { k: 'mix', label: 'ข้อสอบเก่า + แนวสถาบัน' },
+  { k: 'ple', label: 'ข้อสอบเก่า' },
+  { k: 'uni', label: 'แนวสถาบัน' },
+  { k: 'all', label: 'ทั้งหมด' },
+]
+export const DEFAULT_EXAM_SOURCE = 'mix'
+/** ชื่อชุด → 'ple' (PLE-CC1 ปี 2562+) | 'uni' | null */
+export function examSourceOf(name) {
+  const s = String(name || '')
+  if (/^PLE-CC1/i.test(s)) return 'ple'
+  if (/ข้อสอบเก่า|ตัวอย่าง|สรุป/.test(s)) return null
+  return /มช\.|สนภท|^เภสัช|มหาวิทยาลัย/.test(s) ? 'uni' : null
+}
+/** ชื่อชุดทั้งหมดของแหล่งที่เลือก · null = ไม่กรอง (ทั้งหมด) */
+export function examSourceSets(key, metaSets) {
+  if (key === 'all') return null
+  return (metaSets || []).filter(s => {
+    const g = s && s.count > 0 ? examSourceOf(s.name) : null
+    return g && (key === 'mix' || g === key)
+  }).map(s => s.name)
+}
+
 // ── บันทึกในเครื่อง (ออก/ส่ง = ล้าง · รีเฟรช/ปิดแท็บ = กลับมาทำต่อได้ถ้ายังไม่หมดเวลา) ──
 export const examStoreKey = (uid) => `rx-exam-sim:${uid || 'anon'}`
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { examQuotas, examMinutes, loadExamState, saveExamState, clearExamState, gradeExam } from './examSim.js'
+import { examQuotas, examMinutes, loadExamState, saveExamState, clearExamState, gradeExam, examSourceOf, examSourceSets } from './examSim.js'
 
 test('เวลา 1.5 นาที/ข้อ', () => {
   assert.equal(examMinutes(20), 30)
@@ -16,6 +16,17 @@ test('สัดส่วนรวมเท่า n · กฎหมาย ≥5% �
     assert.ok(Math.abs(q.care - n / 2) <= 1)
     assert.ok(q.sap >= 0 && q.sci > 0)
   }
+})
+
+test('แหล่งข้อสอบ: แบ่งตามชื่อชุด', () => {
+  assert.equal(examSourceOf('PLE-CC1 2562 วันที่ 1'), 'ple')
+  for (const n of ['ข้อสอบ จาก มช.', 'ข้อสอบแยกบท สนภท.', 'เภสัชจุฬาฯ 2560 ชุด MCQ 11', 'เภสัช มศว 2555']) assert.equal(examSourceOf(n), 'uni', n)
+  for (const n of ['ข้อสอบเก่า 2556 (20 เคส)', 'ตัวอย่างข้อสอบสภาฯ PLE-CC1 2560', 'สรุปเพื่อน', '', null]) assert.equal(examSourceOf(n), null)
+  const meta = [{ name: 'PLE-CC1 2567', count: 116 }, { name: 'ข้อสอบ จาก มช.', count: 766 }, { name: 'ข้อสอบเก่า 2556', count: 9 }, { name: 'PLE-CC1 2599', count: 0 }]
+  assert.deepEqual(examSourceSets('ple', meta), ['PLE-CC1 2567'])
+  assert.deepEqual(examSourceSets('uni', meta), ['ข้อสอบ จาก มช.'])
+  assert.deepEqual(examSourceSets('mix', meta), ['PLE-CC1 2567', 'ข้อสอบ จาก มช.'])
+  assert.equal(examSourceSets('all', meta), null)
 })
 
 test('20 ข้อ: กฎหมาย 1–2 ข้อ', () => {

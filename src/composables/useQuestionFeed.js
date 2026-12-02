@@ -22,9 +22,10 @@ export function useQuestionFeed() {
    * @param domain       '__all' = ทุกหมวด
    * @param examSet      ชื่อชุดย้อนหลัง (สลับกับ domain — ใส่แล้ว domain ถูกมองข้าม)
    * @param group        pleGroup (กลุ่มโรค) — ใส่แล้วใช้แทน domain · index isPublished+(reviewStatus+)pleGroup+rand
+   * @param sets         ชื่อชุดหลายชุด (จำกัด 30) ซ้อนกับ domain/group ได้ · index isPublished+(domain|pleGroup+)examSets+rand
    * @param approvedOnly true = ดึงเฉพาะข้อที่ reviewStatus==='passed'
    */
-  async function fetchQuestions(n, { domain = '__all', group = null, examSet = null, approvedOnly = false } = {}) {
+  async function fetchQuestions(n, { domain = '__all', group = null, examSet = null, sets = null, approvedOnly = false } = {}) {
     const R = Math.random()
     const base = [where('isPublished', '==', true)]
     if (approvedOnly) base.push(where('reviewStatus', '==', 'passed'))
@@ -32,6 +33,7 @@ export function useQuestionFeed() {
     if (examSet) base.push(where('examSets', 'array-contains', examSet))
     else if (group) base.push(where('pleGroup', '==', group))
     else if (domain && domain !== '__all') base.push(where('domain', '==', domain))
+    if (sets?.length && !examSet) base.push(where('examSets', 'array-contains-any', sets.slice(0, 30)))
     const col = collection(db, 'questions')
     const firstSnap = await getDocs(query(col, ...base, orderBy('rand'), startAt(R), limit(n)))
     usage.track(firstSnap.size)
