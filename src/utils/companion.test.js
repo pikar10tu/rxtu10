@@ -61,6 +61,11 @@ test('ป้อน: คลังไม่ติดลบ · พืชอื่�
   assert.equal(C.feedCompanion(u, '0_0', 'corn', 'd'), null)
   assert.equal(C.feedCompanion(u, '0_1', 'strawberry', 'd'), null)
 })
+test('แถบเติบโตทีละขั้น', () => {
+  assert.deepEqual(C.stageOf(0), { now: 0, need: 200 }); assert.deepEqual(C.stageOf(190), { now: 190, need: 200 })
+  assert.deepEqual(C.stageOf(200), { now: 0, need: 400 }); assert.deepEqual(C.stageOf(590), { now: 390, need: 400 })
+  assert.deepEqual(C.stageOf(600), { now: 400, need: 400 })
+})
 test('เก็บน้องไว้ ซื้อไข่แล้วไม่เด้งออกมา · มีน้องแต่เก็บ = ปุ่มคู่หู', () => {
   const u = U({ quest: 'done', owned: { '0_0': {} }, active: null })
   assert.ok(!('companion.active' in C.takeEgg(u, 'buy', 'd').patch)); assert.equal(C.encodeCompanion(u), '')
