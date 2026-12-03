@@ -5,7 +5,8 @@
     <div class="pf-box">
       <!-- Tier 1: hero (residence art = the flex background) -->
       <!-- 🏠 ฉากบ้านที่เจ้าของเลือกโชว์เป็นปก อวาตาร์ยืนในฉาก (20 พ.ย. 2026 · พื้นการ์ดร้านตกแต่งเลิกแล้ว) -->
-      <ResidenceScene class="pf-scene" :scene="sceneN" :eq="dollEq" :doll-to="isMe ? '/doll' : ''" :label="`อวาตาร์ของ ${view.nickname || ''}`">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="pf-scene" :scene="sceneN" :eq="dollEq" :doll-to="isMe ? '/doll' : ''" :label="`อวาตาร์ของ ${view.nickname || ''}`">
+        <SceneCompanion v-if="compOpen && comp" :ckey="comp.key" :star="comp.star" :head-x="headX" :head-y="headY" :k="k" :dx="compDx" />
         <button class="pf-x" aria-label="ปิด" @click="$emit('close')">✕</button>
         <span class="place-tag pf-scene-tag" :style="{ '--tier': sceneTier.frameColor, cursor: 'default' }"><Emoji :char="sceneTier.art" /> {{ sceneTier.tierName }}</span>
         <!-- 🪪 ป้ายชื่อลอยบนฟ้า (แบบ 1 · user เคาะ 20 พ.ย. 2026 "เผื่อเพื่อนแคปไปอวด"): รูป + ชื่อ + ฉายา + สาย + MBTI อยู่ในฉากเดียว -->
@@ -109,6 +110,9 @@ import AchievementGrid from '../shared/AchievementGrid.vue'
 import { fetchAchievementItems } from '../../composables/useAchievementItems.js'
 import CosFrame from '../cosmetics/CosFrame.vue'
 import CosName from '../cosmetics/CosName.vue'
+import SceneCompanion from '../companion/SceneCompanion.vue'
+import { useCompanion } from '../../composables/useCompanion.js'
+import { encodeCompanion, decodeCompanion } from '../../utils/companion.js'
 import ResidenceScene from '../residence/ResidenceScene.vue'
 import TitlePill from '../shared/TitlePill.vue'
 import { dollOf } from '../../utils/doll.js'
@@ -174,6 +178,8 @@ const petPopup = ref(null)
 const cos = computed(() => full.value ? cosOf(full.value) : (props.member?.cosmetics || {}))
 
 // 🧍 อวาตาร์: doc เต็มมีของจริง · ระหว่างรอใช้รหัสจากแถว roster (members.doll = dl) — ไม่มีจอว่าง
+const { open: compOpen } = useCompanion()
+const comp = computed(() => full.value ? decodeCompanion(encodeCompanion(full.value)) : null)
 const dollEq = computed(() => (full.value?.doll ? dollOf(full.value).eq : decodeDoll(props.member?.doll)))
 
 const lvl  = computed(() => view.value?.residence?.level || 1)

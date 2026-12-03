@@ -3,7 +3,7 @@ import { db } from '../firebase/config.js'
 import { useAuthStore } from '../stores/auth.js'
 import { useMembersStore } from '../stores/members.js'
 import { useUsageStore } from '../stores/usage.js'
-import { buildRosterRow, rosterRowChanged, canWriteRosterRow } from '../utils/roster.js'
+import { rosterToMembers, buildRosterRow, rosterRowChanged, canWriteRosterRow } from '../utils/roster.js'
 import { pushHistory } from '../utils/pvpHistory.js'
 import { pushEvent, pushAchievementEvent, pushLegendaryEvent } from '../utils/newsFeed.js'
 
@@ -60,6 +60,9 @@ export function useRosterSync() {
       })
       useUsageStore().track(0, 1)
       members.rosterRows = { ...members.rosterRows, [uid]: next }   // กันเขียนซ้ำในเซสชันเดียว
+      const { byStudentId, guests } = rosterToMembers(members.rosterRows)   // หน้าเพื่อนเห็นของเราทันที ไม่ต้องรีเฟรช
+      members.rosterUsers = byStudentId
+      members.rosterGuests = guests
     } catch (e) {
       console.warn('[roster sync]', e?.code || e)
     }

@@ -1,5 +1,6 @@
 // 🐾 ออร่า + ไข่ + เสียงของคู่หู (วาดบน canvas หน่วย = 1 พิกเซลอวาตาร์)
 import { sfxOn } from './sfx.js'
+import { VOICES, render, SR } from './companionVoice.js'
 
 const SP=[['petal',['#ffb3d1','#ffe1ec']],['ember',['#ff9d4d','#ffe08a']],['feather',['#ffffff','#ffd9c9']],['snow',['#cfe6ff','#ffffff']],['leaf',['#8fd672','#d8f5b0']],['heart',['#ff9fc0','#ffd9e6']],['leaf',['#7cc487','#ffe9a8']],['snow',['#a9dcff','#ffffff']]];
 const SEC={'0_6':['petal',['#ffd76a','#fff6d0','#f3b63a'],'ring'],'0_7':['star',['#8f8bff','#ffd1fb','#6fd3ff'],'orbit'],'1_6':['ember',['#6ff0d2','#b99bff','#ff9fd8'],'ribbon'],'1_7':['spark',['#ffd9a0','#ffffff','#a9e7ff'],'rays'],'2_6':['leaf',['#3fcf95','#ffe07a','#c9ffe6'],'ring'],'2_7':['feather',['#ff8a5c','#ffd05c','#ff7fb5'],'rays'],'3_6':['bubble',['#cfd8ff','#ffffff','#f3d9ff'],'orbit'],'3_7':['snow',['#86f0d8','#9fb8ff','#f0a8ff'],'ribbon'],'4_6':['bubble',['#8fe6ff','#ffffff','#b8fff0'],'ring'],'4_7':['spark',['#ffcf3d','#fff3b0','#a5d860'],'rays'],'5_6':['petal',['#ff8fb0','#ffe3ea','#ffd27a'],'orbit'],'5_7':['star',['#ffd45c','#a59bff','#ffffff'],'ribbon'],'6_6':['heart',['#f7a6cf','#ffe6f4','#d9b3ff'],'ring'],'6_7':['fly',['#4dffd2','#c8ff7a','#7af0ff'],'orbit'],'7_6':['feather',['#ffe6a1','#ffffff','#ffd1e0'],'rays'],'7_7':['spark',['#7fffd4','#8fb4ff','#ff9ff0'],'ribbon']};
@@ -58,42 +59,21 @@ function tone({ type = "sine", f1 = 520, f2 = null, dur = 0.12, delay = 0, vol =
   osc.stop(now + dur + 0.02);
 }
 
+const voiceBufs = []
+/** เสียงร้องตามชนิด — สังเคราะห์ครั้งแรกแล้วเก็บ · สูงต่ำสุ่มนิดๆ ทุกครั้ง */
 export function playCompanionVoice(sp) {
-  switch (sp) {
-    case 0: // Soft kitten "mew~"
-      tone({ type: "sine", f1: 620, f2: 880, dur: 0.08, vol: 0.9 });
-      tone({ type: "sine", f1: 880, f2: 700, dur: 0.09, delay: 0.07, vol: 0.75 });
-      break;
-    case 1: // Cozy flame "pop-chirp!"
-      tone({ type: "triangle", f1: 480, f2: 820, dur: 0.09, vol: 0.85 });
-      tone({ type: "sine", f1: 960, f2: 1120, dur: 0.06, delay: 0.05, vol: 0.5 });
-      break;
-    case 2: // Gentle baby owl "hoo-hoo"
-      tone({ type: "sine", f1: 587, f2: 554, dur: 0.08, vol: 0.9 });
-      tone({ type: "sine", f1: 494, f2: 466, dur: 0.11, delay: 0.09, vol: 0.8 });
-      break;
-    case 3: // Playful puppy "yip!"
-      tone({ type: "triangle", f1: 380, f2: 640, dur: 0.08, vol: 0.9 });
-      tone({ type: "triangle", f1: 540, f2: 460, dur: 0.06, delay: 0.07, vol: 0.55 });
-      break;
-    case 4: // Bouncy mochi slime "boing!"
-      tone({ type: "sine", f1: 320, f2: 720, dur: 0.12, vol: 0.95 });
-      break;
-    case 5: // Cute bunny double-hop "pip-pip"
-      tone({ type: "sine", f1: 740, f2: 880, dur: 0.055, vol: 0.8 });
-      tone({ type: "sine", f1: 880, f2: 1046, dur: 0.07, delay: 0.065, vol: 0.85 });
-      break;
-    case 6: // Cozy hedgehog "squeak"
-      tone({ type: "triangle", f1: 520, f2: 680, dur: 0.06, vol: 0.8 });
-      tone({ type: "sine", f1: 640, f2: 580, dur: 0.07, delay: 0.055, vol: 0.65 });
-      break;
-    case 7: // Magical kitsune bell "kon~"
-      tone({ type: "sine", f1: 880, f2: 920, dur: 0.16, vol: 0.85 });
-      tone({ type: "sine", f1: 1318, f2: 1318, dur: 0.18, delay: 0.02, vol: 0.45 });
-      break;
-    default:
-      tone({ type: "sine", f1: 600, f2: 800, dur: 0.09, vol: 0.8 });
+  const c = getCtx()
+  if (!c || !VOICES[sp]) return
+  if (!voiceBufs[sp]) {
+    const d = render(VOICES[sp])
+    voiceBufs[sp] = c.createBuffer(1, d.length, SR)
+    voiceBufs[sp].getChannelData(0).set(d)
   }
+  const src = c.createBufferSource(), g = c.createGain()
+  src.buffer = voiceBufs[sp]
+  src.playbackRate.value = 0.975 + Math.random() * 0.05
+  g.gain.value = 0.4
+  src.connect(g); g.connect(c.destination); src.start()
 }
 
 export function playEggChime(isSecret = false) {

@@ -13,7 +13,7 @@
       </component>
     </div>
     <!-- slot ได้ตำแหน่งหัวอวาตาร์ (px จริงในกล่อง) ไว้วางบับเบิ้ลคำพูด -->
-    <slot :head-x="head.x" :head-y="head.y" :k="k" />
+    <slot :head-x="head.x" :head-y="head.y" :k="k" :comp-dx="COMP_DX[n] || 62" />
   </div>
 </template>
 
@@ -57,6 +57,8 @@ const head = computed(() => {
   const [x, y] = FEET[n.value] || [40, 88]
   return { x: x * S * k.value, y: (y - 42) * S * k.value }
 })
+// 🐾 ระยะคู่หูจากกลางตัว (ลบ = ฝั่งซ้าย) — ฉากที่ลานแคบ อยู่ขวาแล้วหลุดพื้น
+const COMP_DX = { 20: -60 }
 const dollPos = computed(() => {
   const [x, y] = FEET[n.value] || [40, 88]
   return { left: (x - 30) * S + 'px', top: (y - 52) * S + 'px' }

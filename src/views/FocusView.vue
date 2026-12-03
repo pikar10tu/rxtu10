@@ -62,7 +62,7 @@
         <span class="l"><Emoji char="✋" /></span><span class="r"><Emoji char="✋" /></span><b>แปะ!</b>
       </div>
       <!-- ⛲ ขอพร (1 ธ.ค. 2026): เดินเข้าใกล้น้ำพุ = ป้ายกลมแบบลูบแมว/ไฮไฟว์ · ยังไม่ขอ = ⛲ · ขอแล้ว = 🔮 เปิดผลดวง -->
-      <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] + (compOpen && comp.quest === 'searching' ? 62 : -26), 9999)">
+      <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] + (compOpen && npcScene('goddess') ? 62 : -26), 9999)">
         <button type="button" class="fo-wish" :class="{ done: wished }" :aria-label="wished ? 'ดูดวงวันนี้' : 'ขอพรที่น้ำพุ'" @click.stop="onWish"><Emoji :char="wished ? '🔮' : '⛲'" /></button>
       </div>
       <div v-if="wishFx" class="fo-ent fo-wish-fx" :style="entStyle(G.fountain[0], G.fountain[1] - 6, 9999)" aria-hidden="true">
@@ -362,7 +362,7 @@ const capLeft = computed(() => { const m = Math.ceil((COIN_CAP_SECS - fm.state.b
 // ── คนในห้อง (Realtime Database) ──
 const room = useFocusRoom()
 const { openCoffee } = useCoffee()
-const { open: compOpen, state: comp } = useCompanion()
+const { open: compOpen, state: comp, npcScene } = useCompanion()
 const compCache = {}
 const compOf = (s) => (s ? (compCache[s] ||= decodeCompanion(s)) : null)
 const FEST_X = examFestMulti()

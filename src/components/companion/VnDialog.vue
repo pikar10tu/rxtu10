@@ -7,7 +7,7 @@
         <div class="vn-fig"><DollFigure :eq="npc.eq" :scale="7" :aura="false" :label="npc.name" /></div>
         <div v-if="done && choices" class="vn-ch">
           <button v-for="o in choices" :key="o.key" type="button" :disabled="o.disabled || busy" @click.stop="choose(o)">
-            <span class="vn-tri" aria-hidden="true"></span><img v-if="o.img" :src="o.img" alt="" width="24"><span>{{ o.label }}<small v-if="o.was" class="vn-was"><s>{{ o.was }}</s> <em>{{ o.tag }}</em></small></span>
+            <span class="vn-tri" aria-hidden="true"></span><img v-if="o.img" :src="o.img" alt="" width="24"><span>{{ o.label }}</span>
           </button>
         </div>
       </div>
@@ -59,8 +59,6 @@ function choose(o) { if (asking.value) emit('pick', o.key); else go(2) }
 .vn-ch { position: absolute; right: 2px; bottom: 18px; display: grid; gap: 8px; max-width: 64%; min-width: 46%; }
 .vn-ch button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 2px solid var(--primary); border-radius: 12px; background: #fff; color: #33415c; font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .vn-ch button:disabled { opacity: .55; cursor: default; }
-.vn-was { display: block; font-size: .75rem; }
-.vn-was em { padding: 0 6px; border-radius: 99px; background: #d6336c; color: #fff; font-style: normal; font-weight: 800; }
 .vn-ch img { image-rendering: pixelated; flex: none; }
 .vn-tri { flex: none; border: 5px solid transparent; border-left: 8px solid #c94f7c; border-right: 0; }
 .vn-box { position: relative; box-sizing: border-box; min-height: 124px; padding: 22px 18px 20px; border: 3px solid var(--primary); border-radius: 16px; background: #fff; color: #33415c; font-size: 1.05rem; line-height: 1.6; cursor: pointer; }

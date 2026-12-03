@@ -19,7 +19,7 @@
 
     <template v-if="authStore.isLoggedIn">
       <!-- 🏠 หน้าแรกแบบ B (user เคาะ 20 พ.ย. 2026): ฉากบ้านเต็มกว้าง อวาตาร์ยืนในฉาก · คำทักทายบนแถบฟ้า · แตะอวาตาร์ = ห้องแต่งตัว -->
-      <ResidenceScene v-slot="{ headX, headY, k }" class="home-scene" :scene="homeScene" :eq="homeDoll" doll-to="/doll" label="อวาตาร์ของฉัน" @click="onSceneTap">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="home-scene" :scene="homeScene" :eq="homeDoll" doll-to="/doll" label="อวาตาร์ของฉัน" @click="onSceneTap">
         <!-- ป้ายทักทาย + วันสอบ (ย้ายจากหัวหน้ามาไว้บนฟ้า) · จิ้มรัวยังได้ความสำเร็จลับเหมือนเดิม -->
         <!-- บับเบิ้ลคำพูด: หางชี้ลงเหนือหัวอวาตาร์ เว้น 24px (ตามจุดยืนของแต่ละฉาก) -->
         <div class="greet-bubble home-greet" :style="{ left: Math.max(8, headX - 27) + 'px', bottom: `calc(100% - ${headY - 24}px)` }">
@@ -27,9 +27,7 @@
           <small>{{ cheer }}</small>
         </div>
         <!-- 🐾 คู่หูลอยข้างอวาตาร์ แตะ = หน้าคู่หู (3 ธ.ค. 2026) -->
-        <RouterLink v-if="compOpen && comp.active" to="/companion" class="home-comp" aria-label="คู่หูของฉัน" :style="{ left: headX + 62 * k + 'px', top: headY + 108 * k + 'px', '--k': k }" @click.stop>
-          <CompanionFigure :ckey="comp.active" :star="starOf(comp.owned[comp.active].xp)" :scale="2 * k" />
-        </RouterLink>
+        <SceneCompanion v-if="compOpen" v-bind="compProps" to="/companion" :head-x="headX" :head-y="headY" :k="k" :dx="compDx" />
         <!-- 👗 ชวนลองแต่งตัว: ขึ้นจนกว่าจะเคยเข้าห้องแต่งตัวครั้งแรก (user 20 พ.ย. 2026) -->
         <RouterLink v-if="authStore.userData && !authStore.userData.dollSeen" to="/doll" class="try-dress"
                     :style="{ left: headX + 26 + 'px', top: headY + 6 + 'px' }">
@@ -133,9 +131,9 @@ import ResidenceScene from '../components/residence/ResidenceScene.vue'
 import ResidenceSheet from '../components/residence/ResidenceSheet.vue'
 import { getTier, sceneOf } from '../data/residence.js'
 import { dollOf } from '../utils/doll.js'
-import CompanionFigure from '../components/companion/CompanionFigure.vue'
+import SceneCompanion from '../components/companion/SceneCompanion.vue'
 import { useCompanion } from '../composables/useCompanion.js'
-import { starOf } from '../utils/companion.js'
+import { sceneProps } from '../utils/companion.js'
 import Emoji from '../components/shared/Emoji.vue'
 
 import FeedbackModal from '../components/shared/FeedbackModal.vue'
@@ -169,6 +167,7 @@ const homeOpen = ref(false)
 const homeScene = computed(() => sceneOf(authStore.userData?.residence))
 const homeTier = computed(() => getTier(homeScene.value))
 const { open: compOpen, state: comp } = useCompanion()
+const compProps = computed(() => sceneProps(comp.value))
 const homeDoll = computed(() => dollOf(authStore.userData).eq)
 const greet = (() => { const h = new Date().getHours(); return h < 11 ? 'สวัสดีตอนเช้า' : h < 16 ? 'สวัสดีตอนบ่าย' : h < 19 ? 'สวัสดีตอนเย็น' : 'ราตรีสวัสดิ์' })()
 
@@ -348,6 +347,4 @@ onMounted(async () => {
   .home-streak { flex-wrap: wrap; row-gap: 4px; }
 }
 
-.home-comp { position: absolute; width: 0; height: 0; z-index: 1; display: flex; justify-content: center; align-items: flex-end; -webkit-tap-highlight-color: transparent; }
-.home-comp::after { content: ''; position: absolute; left: calc(-34px * var(--k)); bottom: calc(40px * var(--k)); width: calc(68px * var(--k)); height: calc(68px * var(--k)); }
 </style>

@@ -8,7 +8,8 @@
       <!-- การ์ดโปรไฟล์: พื้นย้อมสีกรอบบ้าน (frameColor ของเลเวล) · ชื่อบ้าน · ทีมเฝ้าบ้าน · ตัวเลขหลัก -->
       <!-- 🏠 ฉากบ้านเป็นปกการ์ด อวาตาร์ยืนในฉาก (20 พ.ย. 2026 · พื้นการ์ดร้านตกแต่งเลิกแล้ว) · แตะอวาตาร์ = ห้องแต่งตัว -->
       <section class="me-card" :style="{ '--tier': tier.frameColor }">
-      <ResidenceScene class="me-scene" :scene="myScene" :eq="myDoll" doll-to="/doll" label="อวาตาร์ของฉัน">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="me-scene" :scene="myScene" :eq="myDoll" doll-to="/doll" label="อวาตาร์ของฉัน">
+        <SceneCompanion v-if="compOpen" v-bind="compProps" to="/companion" :head-x="headX" :head-y="headY" :k="k" :dx="compDx" />
         <button type="button" class="place-tag me-place" :style="{ '--tier': sceneTier.frameColor }" @click="pickOpen = true"><Emoji :char="sceneTier.art" /> {{ sceneTier.tierName }} <b>›</b></button>
         <!-- 🪪 ป้ายชื่อลอยบนฟ้า (แบบ 1 เหมือนการ์ดโปรไฟล์ · user 20 พ.ย. 2026) -->
         <div class="me-plate">
@@ -159,6 +160,9 @@ import CosFrame from '../components/cosmetics/CosFrame.vue'
 import CosName from '../components/cosmetics/CosName.vue'
 import { mbtiOf, MBTI_ICON } from '../data/mbti.js'
 import ResidenceScene from '../components/residence/ResidenceScene.vue'
+import SceneCompanion from '../components/companion/SceneCompanion.vue'
+import { useCompanion } from '../composables/useCompanion.js'
+import { sceneProps } from '../utils/companion.js'
 import ResidenceSheet from '../components/residence/ResidenceSheet.vue'
 import TitlePill from '../components/shared/TitlePill.vue'
 import { cosOf } from '../utils/cosmetics.js'
@@ -168,6 +172,8 @@ import { achievementTitle } from '../utils/achievements.js'
 import { sfx, sfxOn, setSfxOn } from '../utils/sfx.js'
 
 const auth = useAuthStore()
+const { open: compOpen, state: comp } = useCompanion()
+const compProps = computed(() => sceneProps(comp.value))
 const members = useMembersStore()
 
 // ── การ์ดโปรไฟล์ ──

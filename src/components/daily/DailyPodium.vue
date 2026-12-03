@@ -9,6 +9,9 @@
         <span v-for="p in placed" :key="p.uid" class="dp-doll" :style="p.pos">
           <DollFigure :eq="p.eq" :scale="S" :label="`อวาตาร์ของ ${p.name}`" />
         </span>
+        <template v-if="compOpen">
+          <span v-for="p in withComp" :key="'c' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
+        </template>
       </div>
     </div>
     <div class="dp-names">
@@ -26,6 +29,9 @@
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import DollFigure from '../doll/DollFigure.vue'
+import CompanionFigure from '../companion/CompanionFigure.vue'
+import { useCompanion } from '../../composables/useCompanion.js'
+import { decodeCompanion } from '../../utils/companion.js'
 import { useMembersStore } from '../../stores/members.js'
 import { decodeDoll } from '../../utils/dollCode.js'
 import img from '../../assets/podium.png'
@@ -34,7 +40,8 @@ const props = defineProps({
   rows: { type: Array, default: () => [] },   // กระดานเรียงแล้ว (rankRows)
   me: { type: String, default: '' },
 })
-const S = 2
+const S = 2, CS = 1.2   // CS = ขนาดคู่หู (เล็กกว่าปกติ ไม่บังแท่นข้างๆ)
+const { open: compOpen } = useCompanion()
 // จุดเท้า [x กลางตัว, y ยอดแท่น] ในพิกัดภาพ — ลำดับ 1, 2, 3 (วัดจากภาพ)
 const FEET = [[90, 70], [32, 80], [149, 86]]
 
@@ -47,8 +54,11 @@ const placed = computed(() => top.value.map((r, i) => {
     uid: r.uid, name: r.name || '?',
     eq: decodeDoll(members.rosterRows?.[r.uid]?.dl),
     pos: { left: (x - 30) * S + 'px', top: (y - 52) * S + 'px' },
+    comp: decodeCompanion(members.rosterRows?.[r.uid]?.cp),
+    cpos: { left: (x + (i === 2 ? -21 : 21)) * S - 42 * CS + 'px', top: (y - 8) * S - 70 * CS + 'px' },
   }
 }))
+const withComp = computed(() => placed.value.filter(p => p.comp))
 
 const box = ref(null)
 const k = ref(1)
@@ -66,6 +76,7 @@ onBeforeUnmount(() => ro?.disconnect())
 .dp-in { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .dp-img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; user-select: none; }
 .dp-doll { position: absolute; line-height: 0; }
+.dp-comp { position: absolute; line-height: 0; pointer-events: none; }
 .dp-names { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; text-align: center; }
 .dp-name { display: flex; flex-direction: column; min-width: 0; font-size: .8rem; }
 .dp-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -7,7 +7,7 @@
       <section v-if="c" class="cp-card">
         <div class="cp-hero">
           <button type="button" class="cp-pet" aria-label="ลูบคู่หู" @click="stroke"><CompanionFigure ref="fig" :ckey="c.key" :star="star" :scale="2.6" /></button>
-          <div class="cp-info"><b>{{ c.name }}</b><span>{{ c.variant }}</span><span class="cp-star" :aria-label="`${star} ดาว`">{{ '★'.repeat(star) }}{{ '☆'.repeat(3 - star) }}</span><small>แตะตัวน้องเพื่อลูบ</small></div>
+          <div class="cp-info"><b>{{ c.name }}</b><span>{{ c.variant }}</span><span class="cp-star" :aria-label="`${star} ดาว`">{{ '★'.repeat(star) }}{{ '☆'.repeat(3 - star) }}</span><small>แตะตัวน้องเพื่อลูบ</small><button type="button" class="cp-stow" @click="pick(null)">เก็บน้อง</button></div>
         </div>
         <div class="cp-bar" role="progressbar" :aria-valuenow="o.xp" aria-valuemin="0" :aria-valuemax="XP_3" aria-label="ค่าเติบโต"><i :style="{ width: o.xp / XP_3 * 100 + '%' }"></i></div>
         <p class="cp-sub">{{ maxed ? 'โตเต็มที่แล้ว' : `เติบโต ${o.xp}/${star === 1 ? XP_2 : XP_3} · วันนี้กิน ${fed}/${MEALS} มื้อ` }}</p>
@@ -17,17 +17,17 @@
               <Emoji :char="getCrop(f.id).emoji" /><span>{{ getCrop(f.id).name }} <Emoji v-if="likes(c.key, f.id)" char="💗" /></span><small>×{{ have(f.id) }}</small>
             </button>
           </div>
-          <button type="button" class="cp-full" :disabled="busy || fed >= MEALS || !anyFood" @click="give('full')">{{ fed >= MEALS ? 'อิ่มแล้ว พรุ่งนี้มาใหม่นะ' : 'ป้อนจนอิ่ม' }}</button>
-          <RouterLink v-if="!anyFood" to="/play/farm" class="cp-link">ไปปลูกอาหารให้น้องที่ฟาร์ม</RouterLink>
+          <p v-if="fed >= MEALS" class="cp-sub">อิ่มแล้ว พรุ่งนี้มาใหม่นะ</p>
+          <RouterLink v-else-if="!anyFood" to="/play/farm" class="cp-link">ไปปลูกอาหารให้น้องที่ฟาร์ม</RouterLink>
         </template>
       </section>
+      <p v-else-if="count" class="cp-card">น้องๆ พักอยู่ แตะตัวในคอลเลกชันเพื่อพาออกมา</p>
       <p v-else class="cp-card">ยังไม่มีคู่หู ลองไปหาคนเลี้ยงสัตว์ในสวน Co-working ดูนะ</p>
-      <RouterLink v-if="state.quest !== 'done'" to="/focus" class="cp-link">ไปสวน หาคนเลี้ยงสัตว์</RouterLink>
+      <RouterLink v-if="!questDone" to="/focus" class="cp-link">ไปสวน หาคนเลี้ยงสัตว์</RouterLink>
       <section v-else class="cp-card cp-shop">
-        <span v-if="sale" class="cp-tag">ลด 50% · เหลือ {{ SALE_N - state.bought }} ฟอง</span>
         <img :src="eggArt('old')" alt="" width="48">
-        <div class="cp-info"><b>ไข่คู่หู</b><span v-if="soldOut">มีครบทุกตัวแล้ว</span><span v-else><s v-if="sale">{{ EGG_PRICE.toLocaleString() }}</s> <Emoji char="🪙" /> {{ price.toLocaleString() }}</span><small>ไม่ซ้ำตัวเดิม · วันนี้ {{ today }}/{{ BUY_PER_DAY }} ฟอง</small></div>
-        <button type="button" class="cp-full cp-buy" :disabled="busy || soldOut || today >= BUY_PER_DAY || coins < price" @click="buy">{{ today >= BUY_PER_DAY && !soldOut ? 'พรุ่งนี้มาใหม่' : coins < price && !soldOut ? 'เหรียญไม่พอ' : 'ซื้อ' }}</button>
+        <div class="cp-info"><b>ไข่คู่หู</b><span v-if="soldOut">มีครบทุกตัวแล้ว</span><span v-else><Emoji char="🪙" /> {{ EGG_PRICE.toLocaleString() }}</span><small>ไม่ซ้ำตัวเดิม · วันนี้ {{ today }}/{{ BUY_PER_DAY }} ฟอง</small></div>
+        <button type="button" class="cp-full cp-buy" :disabled="busy || soldOut || today >= BUY_PER_DAY || coins < EGG_PRICE" @click="buy">{{ today >= BUY_PER_DAY && !soldOut ? 'พรุ่งนี้มาใหม่' : coins < EGG_PRICE && !soldOut ? 'เหรียญไม่พอ' : 'ซื้อ' }}</button>
       </section>
       <EggReveal v-if="egg" :ckey="egg" @close="egg = null" />
       <section class="cp-card">
@@ -44,7 +44,7 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import BackButton from '../components/shared/BackButton.vue'
 import Emoji from '../components/shared/Emoji.vue'
@@ -53,7 +53,7 @@ import { COMPANIONS, COMPANION, COMPANION_FOOD } from '../data/companions.js'
 import { getCrop } from '../data/crops.js'
 import EggReveal from '../components/companion/EggReveal.vue'
 import { useConfirm } from '../composables/useConfirm.js'
-import { eggPrice, onSale, boughtToday, EGG_PRICE, SALE_N, BUY_PER_DAY, MAX_BUY, MEALS, XP_2, XP_3, starOf, fedToday, likes } from '../utils/companion.js'
+import { boughtToday, EGG_PRICE, BUY_PER_DAY, MAX_BUY, MEALS, XP_2, XP_3, starOf, fedToday, likes } from '../utils/companion.js'
 import { playCompanionVoice, playEggChime, eggArt } from '../utils/companionArt.js'
 import { dayKey } from '../utils/dailyChallenge.js'
 import { useCompanion, EGG_ERROR } from '../composables/useCompanion.js'
@@ -63,7 +63,7 @@ import { useToast } from '../composables/useToast.js'
 const base = import.meta.env.BASE_URL
 const auth = useAuthStore()
 const { toast } = useToast()
-const { open, state, feed, setActive, getEgg } = useCompanion()
+const { open, state, feed, setActive, getEgg, questDone } = useCompanion()
 const count = computed(() => Object.keys(state.value.owned).length)
 const c = computed(() => COMPANION[state.value.active])
 const o = computed(() => state.value.owned[state.value.active])
@@ -80,18 +80,16 @@ async function give(food) {
   const r = await feed(c.value.key, food)
   busy.value = false
   if (r.error) { toast(r.error === 'net' ? 'เชื่อมต่อไม่ได้ ลองใหม่อีกครั้งนะ' : 'ป้อนไม่ได้ตอนนี้', 'error'); return }
-  fig.value?.joy(food === 'full' ? 10 : 4); playCompanionVoice(c.value.sp)
+  fig.value?.joy(4); playCompanionVoice(c.value.sp)
   if (r.up) { playEggChime(true); toast(`${c.value.name} โตเป็น ${'★'.repeat(starOf(r.o.xp))} แล้ว!`, 'success') }
 }
 const { confirm } = useConfirm()
 const coins = computed(() => auth.userData?.coins || 0)
-const sale = computed(() => onSale(state.value.bought))
-const price = computed(() => eggPrice(state.value.bought))
 const soldOut = computed(() => state.value.bought >= MAX_BUY)
 const today = computed(() => boughtToday(state.value, dayKey()))
 const egg = ref(null)
 async function buy() {
-  if (busy.value || !await confirm(`ซื้อไข่คู่หู 1 ฟอง\nใช้ 🪙 ${price.value.toLocaleString()} เหรียญ`)) return
+  if (busy.value || !await confirm(`ซื้อไข่คู่หู 1 ฟอง\nใช้ 🪙 ${EGG_PRICE.toLocaleString()} เหรียญ`)) return
   busy.value = true
   const r = await getEgg('buy')
   busy.value = false
@@ -99,7 +97,11 @@ async function buy() {
   else egg.value = r.key
 }
 async function pick(key) {
-  if (key !== state.value.active && !await setActive(key)) toast('เปลี่ยนไม่สำเร็จ ลองใหม่นะ', 'error')
+  if (key === state.value.active) return
+  // ขานรับตอนพาออกมา — เล่นก่อน await (iPhone ต้องอยู่ในจังหวะแตะ)
+  if (key) playCompanionVoice(COMPANION[key].sp)
+  if (!await setActive(key)) { toast('เปลี่ยนไม่สำเร็จ ลองใหม่นะ', 'error'); return }
+  if (key) { await nextTick(); fig.value?.joy(6) }
 }
 </script>
 
@@ -114,6 +116,7 @@ async function pick(key) {
 .cp-info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .cp-info b { font-size: 1.15rem; }
 .cp-star { color: #b87f00; letter-spacing: 2px; }
+.cp-stow { justify-self: start; min-height: 40px; margin-top: 4px; padding: 4px 14px; border: var(--bw) solid var(--line); border-radius: 99px; background: #fff; color: inherit; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .cp-bar { height: 12px; border-radius: 99px; background: var(--border); overflow: hidden; }
 .cp-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s; }
 .cp-sub { margin: 0; font-size: .8rem; opacity: .8; }
@@ -126,8 +129,6 @@ async function pick(key) {
 .cp-shop { position: relative; display: flex; align-items: center; gap: 12px; }
 .cp-shop img { image-rendering: pixelated; flex: none; }
 .cp-shop .cp-info { flex: 1; }
-.cp-shop s { opacity: .6; }
-.cp-tag { position: absolute; top: -11px; left: 12px; padding: 2px 10px; border-radius: 99px; background: #d6336c; color: #fff; font-size: .75rem; font-weight: 800; }
 .cp-buy { padding: 0 16px; }
 .cp-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .cp-grid button { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--line); border-radius: 10px; background: none; overflow: hidden; cursor: pointer; }
