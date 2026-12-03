@@ -300,7 +300,7 @@ export function useArena() {
   }
 
   return {
-    rating, wins, losses, attacksLeft, energy, energyMax, myTeam, fight,
+    rating, wins, losses, attacksLeft, energy, energyMax, myTeam, mySupport, fight,
     daily, dailyGoal, dailyReward, canClaim, claimDaily,
     antiLoss, canAntiLoss, useAntiLoss,
     energyTickets, canUseTicket, useEnergyTicket, buyEnergyTicket,

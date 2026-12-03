@@ -45,6 +45,7 @@
           <span v-if="ringFx.hands[p.uid]" class="fo-rh" :class="ringFx.hands[p.uid].k"><Emoji :char="ringFx.hands[p.uid].c" /></span>
           <span v-for="c in (fcoins[p.uid] || [])" :key="c" class="fo-coin"><Emoji char="🪙" />+{{ (p.house || 1) * FEST_X }}</span>
           <div class="fo-doll" :style="dollTf(p.uid)"><span v-if="ringFx.daze[p.uid]" class="fo-daze" :style="dazeTf(p.uid)"><Emoji char="💫" /></span><DollFigure :eq="eqOf(p.doll)" :scale="dollScale" :label="p.name" /></div>
+          <RoomCompanion v-if="compOpen && !saver && compOf(p.cp)" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="others.length > 14" />
         </div>
       </template>
       <div v-if="fm.state.active && !peeking" class="fo-ent fo-av me" :class="[{ walk: me.walking }, ringFx.cls[room.myUid()] && 'rg-' + ringFx.cls[room.myUid()]]" :style="avStyle(room.myUid(), me)">
@@ -54,12 +55,14 @@
         <span v-if="ringFx.hands[room.myUid()]" class="fo-rh" :class="ringFx.hands[room.myUid()].k"><Emoji :char="ringFx.hands[room.myUid()].c" /></span>
         <span v-for="c in coins" :key="c.id" class="fo-coin"><Emoji char="🪙" />+{{ c.v }}</span>
         <div class="fo-doll" :style="dollTf(room.myUid())"><span v-if="ringFx.daze[room.myUid()]" class="fo-daze" :style="dazeTf(room.myUid())"><Emoji char="💫" /></span><DollFigure :eq="myEq" :scale="dollScale" label="อวาตาร์ของฉัน" /></div>
+        <RoomCompanion v-if="compOpen && !saver && comp.active" mine :ckey="comp.active" :star="starOf(comp.owned[comp.active].xp)" :x="me.x" :walking="me.walking" :scale="dollScale" />
       </div>
+      <ParkNpcs v-if="compOpen && viewZone === 'forest'" :ent="entStyle" :me="fm.state.active && !peeking ? me : null" :scale="dollScale" />
       <div v-for="c in claps" :key="c.id" class="fo-ent fo-clap" :style="entStyle(c.x, c.y, 999)" aria-hidden="true">
         <span class="l"><Emoji char="✋" /></span><span class="r"><Emoji char="✋" /></span><b>แปะ!</b>
       </div>
       <!-- ⛲ ขอพร (1 ธ.ค. 2026): เดินเข้าใกล้น้ำพุ = ป้ายกลมแบบลูบแมว/ไฮไฟว์ · ยังไม่ขอ = ⛲ · ขอแล้ว = 🔮 เปิดผลดวง -->
-      <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] - 26, 9999)">
+      <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] + (compOpen && comp.quest === 'searching' ? 62 : -26), 9999)">
         <button type="button" class="fo-wish" :class="{ done: wished }" :aria-label="wished ? 'ดูดวงวันนี้' : 'ขอพรที่น้ำพุ'" @click.stop="onWish"><Emoji :char="wished ? '🔮' : '⛲'" /></button>
       </div>
       <div v-if="wishFx" class="fo-ent fo-wish-fx" :style="entStyle(G.fountain[0], G.fountain[1] - 6, 9999)" aria-hidden="true">
@@ -72,7 +75,7 @@
       <!-- แถบย้ายห้องอยู่นอกโลก (ไม่เลื่อนตามกล้อง) -->
       <div class="fo-zsw" @click.stop>
         <button type="button" aria-label="โซนก่อนหน้า" @click="stepZone(-1)">‹</button>
-        <span>{{ ZONES[ZI].label }} <small>{{ headIn(viewZone) }}/{{ ROOM_CAP }}</small></span>
+        <span>{{ ZONES[ZI].label }} <small>{{ headIn(viewZone) }}/{{ capOf(viewZone) }}</small></span>
         <button type="button" aria-label="โซนถัดไป" @click="stepZone(1)">›</button>
       </div>
       <!-- ดูห้องอื่นอยู่ = แค่ดู · จะย้ายต้องกดปุ่มนี้ (หน้าตาเดียวกับปุ่มเริ่มโฟกัส · อยู่ห้องนี้แล้วหาย) -->
@@ -260,6 +263,10 @@ import DollFigure from '../components/doll/DollFigure.vue'
 import BottomSheet from '../components/shared/BottomSheet.vue'
 import QuizModeCard from '../components/study/QuizModeCard.vue'
 import FocusSceneFx from '../components/focus/FocusSceneFx.vue'
+import RoomCompanion from '../components/companion/RoomCompanion.vue'
+import ParkNpcs from '../components/companion/ParkNpcs.vue'
+import { useCompanion } from '../composables/useCompanion.js'
+import { decodeCompanion, starOf } from '../utils/companion.js'
 import RingLayer from '../components/focus/RingLayer.vue'
 import { ringFx, ringMine, ringFighters } from '../composables/useRing.js'
 import { SPECTATE, RING } from '../utils/ringMatch.js'
@@ -316,13 +323,14 @@ function setView(z) {
   if (!fm.state.active) fm.setZone(z)
 }
 function moveHere() {
-  if (roomFull(viewZone.value)) { toast(`ห้องนี้เต็มแล้ว (${ROOM_CAP} คน) ลองห้องอื่นนะ`, 'error'); return }
+  if (roomFull(viewZone.value)) { toast(`ห้องนี้เต็มแล้ว (${capOf(viewZone.value)} คน) ลองห้องอื่นนะ`, 'error'); return }
   pickZone(viewZone.value)
 }
 // 👥 27 พ.ย. user: ห้องละไม่เกิน 20 คน กันแลค · นับคนอื่นในห้อง (ไม่นับตัวเอง)
 const ROOM_CAP = 20
+const capOf = (z) => (z === 'forest' ? 40 : ROOM_CAP)   // 🌳 3 ธ.ค. สวนแมพ ×3 จุ 40
 const headIn = (z) => room.people.value.filter(p => p.zone === z).length
-const roomFull = (z) => room.people.value.filter(p => p.zone === z && p.uid !== room.myUid()).length >= ROOM_CAP
+const roomFull = (z) => room.people.value.filter(p => p.zone === z && p.uid !== room.myUid()).length >= capOf(z)
 // 🥊 ขึ้น/ลงเวที: เดินไปมุม (ไม่หลบสิ่งกีดขวาง ห้องนี้โล่ง) แล้วบอกตำแหน่ง
 const ringAway = (u) => !!others.value.find(p => p.uid === u)?.away
 const ringDoll = (u) => (u === room.myUid() ? encodeDoll(myEq.value) : others.value.find(p => p.uid === u)?.doll) || ''
@@ -354,6 +362,9 @@ const capLeft = computed(() => { const m = Math.ceil((COIN_CAP_SECS - fm.state.b
 // ── คนในห้อง (Realtime Database) ──
 const room = useFocusRoom()
 const { openCoffee } = useCoffee()
+const { open: compOpen, state: comp } = useCompanion()
+const compCache = {}
+const compOf = (s) => (s ? (compCache[s] ||= decodeCompanion(s)) : null)
 const FEST_X = examFestMulti()
 const rateNow = computed(() => (house.value + focusBonus(auth.userData)) * FEST_X)   // ☕ ชุดเบค +5 · 📚 ×2
 const others = computed(() => room.people.value.filter(p => p.zone === viewZone.value && p.uid !== room.myUid()))
@@ -431,7 +442,8 @@ const dazeTf = (u) => ({ '--dr': `${-(ringFx.at[u]?.rot || 0)}rad` })
 const dollTf = (u) => { const a = ringFx.at[u]; return a ? { transform: `rotate(${a.rot || 0}rad)`, transformOrigin: '50% 100%', filter: a.pw > .02 ? `drop-shadow(0 0 ${2 + a.pw * 8}px rgba(255,${Math.round(200 - a.pw * 150)},60,.95))` : undefined } : undefined }
 
 // ── เดิน: BFS กริด 2px เลี่ยงเคาน์เตอร์ (ช่วงหน้าเคาน์เตอร์ y+4..y+10) ──
-const CELL = 2, Y0 = 52, Y1 = 98
+// สวน ×3 ช่องละ 2 = 144,000 ช่อง หาทางทีค้าง ~200ms → สวนใช้ช่อง 6 (~18ms)
+const Y0 = 52, Y1 = 98
 const inCounter = (x, y) => zoneCounters(viewZone.value).find(([cx, cy]) => x >= cx - 28 && x <= cx + 28 && y >= cy + 4 && y <= cy + 10)
 // 🥊 เวทีเดินขึ้นเองไม่ได้ (ขึ้นได้ตอนกดขึ้นชกเท่านั้น — ringGoto เดินตรงข้ามไปได้เพราะหาทางไม่เจอ = เดินตรง)
 const inRing = (x, y) => viewZone.value === 'ring' && x > RING.x0 - 2 && x < RING.x1 + 2 && y > RING.y0 - 3 && y < RING.y1 + 3
@@ -441,6 +453,7 @@ const blocked = (x, y) => {
   return y < Y0 || y > Y1 || x < 6 || x > 154 || !!inCounter(x, y) || inRing(x, y)
 }
 function findPath(sx, sy, tx, ty) {
+  const CELL = G.value.walkable ? 6 : 2
   const GW = G.value.w / CELL, GH = G.value.h / CELL
   const key = (i, j) => j * GW + i
   const si = Math.round(sx / CELL), sj = Math.round(sy / CELL), ti = Math.round(tx / CELL), tj = Math.round(ty / CELL)
@@ -741,6 +754,7 @@ function stopSaver() {
 function holdStart() { holding.value = true; clearTimeout(holdT); holdT = setTimeout(stopSaver, 1500) }
 function holdEnd() { holding.value = false; clearTimeout(holdT) }
 
+const fbOpen = ref(false)   // 🐞 แจ้งบัค (3 ธ.ค. หายไป ปุ่มเลยกดไม่ติด)
 const quizOpen = ref(false)
 const listOpen = ref(false)
 const why = ref(false)
@@ -752,7 +766,7 @@ async function join() {   // เข้าห้อง: เดินจากป�
     toast(`${ZONES.find(z => z.key === fm.state.zone)?.label} เต็มแล้ว พาไป ${alt.label} แทนนะ`)
     fm.setZone(alt.key); viewedAt = Date.now(); viewZone.value = alt.key; room.watchChat(alt.key)
   }
-  if (await room.otherDevice() && !await confirm('ตอนนี้คุณนั่งอยู่ในห้องจากอีกเครื่อง 📱\nเข้าจากเครื่องนี้แทน?\nเครื่องก่อนหน้าจะออกจากห้อง')) return
+  if (await room.otherDevice() && !await confirm('ตอนนี้คุณนั่งอยู่ในห้องจากอีกเครื่อง\nเข้าจากเครื่องนี้แทน?\nเครื่องก่อนหน้าจะออกจากห้อง')) return
   fm.enter()
   const seat = freeSeatIn(fm.state.zone)
   const [tx, ty] = seatOrStand(fm.state.zone, seat)

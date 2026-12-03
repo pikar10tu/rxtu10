@@ -22,6 +22,7 @@
             <template v-if="m"><Emoji :char="m.emoji" /><i class="hall-el"><Emoji :char="m.el" /></i></template>
             <template v-else>＋</template>
           </span>
+          <span v-if="supFace" class="hall-face sup" title="ซัพพอร์ต" aria-label="ซัพพอร์ต"><Emoji :char="supFace" /></span>
         </span>
         <!-- บรรทัดสถานะ = บอกว่าจุดแดงมาจากอะไร -->
         <span class="hall-status">
@@ -124,7 +125,7 @@ import { MINIGAMES } from '../data/minigames.js'
 import { useAppConfig } from '../composables/useAppConfig.js'
 import { canPlayTycoon } from '../utils/tycoonAccess.js'
 import { useNavDots } from '../composables/useNavDots.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { getPetDef, RARITY, ELEMENTS } from '../data/index.js'
 import { getCrop } from '../data/crops.js'
 import { BATTLE_SLOTS } from '../data/residence.js'
@@ -151,6 +152,7 @@ const emptyCount = computed(() => farm.plots.value.filter(p => !p).length)
 
 // การ์ดเพ็ท: ทีมที่ใช้อยู่ (เหมือนหน้าโหมดเพ็ท) + สีระดับ + สาย
 const team = computed(() => resolveBattleTeam(authStore.userData?.activePets, authStore.userData?.pets))
+const supFace = computed(() => getPetDef(resolveSupport(authStore.userData?.supportPet, authStore.userData?.pets, authStore.userData?.activePets)?.id)?.emoji || null)
 const teamFaces = computed(() => Array.from({ length: BATTLE_SLOTS }, (_, i) => {
   const u = team.value[i]; const def = u && getPetDef(u.id)
   if (!def) return null
@@ -179,6 +181,7 @@ const plotCells = computed(() => farm.plots.value.slice(0, 10).map(p => {
 .hall-top { display: flex; align-items: baseline; justify-content: space-between; padding-right: 18px; }
 .hall-name { font-size: 1.05rem; font-weight: 800; }
 .hall-go { font-size: .76rem; font-weight: 700; color: var(--muted); }
+.hall-face.sup { border-style: dashed; }
 .hall-team { display: flex; gap: 8px; margin-top: 12px; }
 .hall-face { position: relative; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font-size: 1.9rem; background: rgba(255,255,255,.75); border: 2px solid var(--rc, var(--line)); color: var(--ink); }
 .hall-face.empty { border-style: dashed; border-color: #b9a6ef; color: #9a86e0; font-size: 1.2rem; }

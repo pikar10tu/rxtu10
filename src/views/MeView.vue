@@ -73,6 +73,7 @@
         <div class="me-guard">
           <span class="me-guard-cap">ทีมเฝ้าบ้าน</span>
           <span v-for="(g, i) in guard" :key="i" class="me-guard-pet"><Emoji :char="g" /></span>
+          <span v-if="guardSup" class="me-guard-pet sup" title="ซัพพอร์ต" aria-label="ซัพพอร์ต"><Emoji :char="guardSup" /></span>
           <span v-if="!guard.length" class="me-guard-none">ยังไม่ได้จัด</span>
           <button class="me-guard-edit" @click="teamOpen = true"><Emoji char="⚙️" /> จัดทีม</button>
         </div>
@@ -146,7 +147,7 @@ import ProfileModal from '../components/members/ProfileModal.vue'
 import { useMembersStore } from '../stores/members.js'
 import { getTier, sceneOf } from '../data/residence.js'
 import { getPetDef } from '../data/index.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { toMember } from '../utils/roster.js'
 import FeedbackModal from '../components/shared/FeedbackModal.vue'
 import ShowcaseEditor from '../components/shared/ShowcaseEditor.vue'
@@ -178,6 +179,7 @@ const pickOpen = ref(false)
 const myTrack = computed(() => ({ sci: ['Sci', '#22c55e'], care: ['Care', '#3b82f6'] })[auth.userData?.track] || null)
 const myMbti = computed(() => mbtiOf(auth.userData?.mbti))
 const myDoll = computed(() => dollOf(auth.userData).eq)
+const guardSup = computed(() => getPetDef(resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets)?.id)?.emoji || null)
 const guard = computed(() => resolveBattleTeam(auth.userData?.activePets, auth.userData?.pets)
   .map(p => getPetDef(p.id)?.emoji).filter(Boolean))
 
@@ -364,6 +366,7 @@ async function save() {
 .me-avatar-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
 .me-home { font-size: .76rem; font-weight: 700; color: var(--muted); margin: 2px 0 6px; }
 .me-guard { display: flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; color: var(--muted); }
+.me-guard-pet.sup { border: 2px dashed #e0a21b; }
 .me-guard-cap { margin-right: 2px; }
 .me-guard-pet { width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.25rem; background: rgba(255,255,255,.8); border: var(--bw) solid var(--line); border-radius: 10px; }
 .me-tabs { display: flex; gap: 4px; scroll-margin-top: 12px; margin: 16px 0 0; background: var(--primary-light); padding: 4px; border-radius: 14px; }

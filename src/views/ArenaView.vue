@@ -15,7 +15,7 @@
       <SeasonClaimBanner mode="arena" />
       <ArenaStatus
         :rating="rating" :wins="wins" :losses="losses" :attacks-left="attacksLeft"
-        :my-rank="rivals.myRank" :total="rivals.total" :team="myTeam" :arena-ref="myArena"
+        :my-rank="rivals.myRank" :total="rivals.total" :team="myTeam" :support="mySupport" :arena-ref="myArena"
         @pick="pickOpen = true" @arena="arenaOpen = true"
       />
 
@@ -162,7 +162,7 @@ import { toMember } from '../utils/roster.js'
 const authStore = useAuthStore()
 const members = useMembersStore()
 const { pvpOpen, rawConfig } = useAppConfig()
-const { rating, wins, losses, attacksLeft, energy, energyMax, myTeam, fight, daily, dailyGoal, dailyReward, canClaim, claimDaily, antiLoss, canAntiLoss, useAntiLoss, energyTickets, canUseTicket, useEnergyTicket, buyEnergyTicket, tutorial, tutorialNo, trainFight, claimTutorial } = useArena()
+const { rating, wins, losses, attacksLeft, energy, energyMax, myTeam, mySupport, fight, daily, dailyGoal, dailyReward, canClaim, claimDaily, antiLoss, canAntiLoss, useAntiLoss, energyTickets, canUseTicket, useEnergyTicket, buyEnergyTicket, tutorial, tutorialNo, trainFight, claimTutorial } = useArena()
 
 // 🐣 ไฟต์ซ้อม (utils/pvpTutorial.js) — ไม่มีรูเล็ต ไม่ใช้พลังงาน
 const ELEM_LABEL = { fist: '✊ จู่โจม', scissors: '✌️ สมดุล', paper: '✋ พิทักษ์' }

@@ -36,6 +36,8 @@
     <!-- รูปทีมแถวของตัวเอง (28 ก.ย. user ขอให้ใหญ่ขึ้น · 40px เดิมอ่าน ATK/HP บนการ์ดไม่ออก) -->
     <div v-if="team.length" class="as-thumbs">
       <PetThumb v-for="(p, i) in team" :key="i" :pet="p" />
+      <!-- 🎗️ ช่องซัพพอร์ต (3 ธ.ค. เดิมไม่ขึ้น) -->
+      <span class="as-sup"><PetThumb v-if="support" :pet="support" /><button v-else type="button" class="as-sup-empty" aria-label="ยังไม่มีซัพพอร์ต กดเพื่อจัดทีม" @click="$emit('pick')">+</button><small>ซัพพอร์ต</small></span>
     </div>
 
     <!-- สนามของฉัน = ครึ่งล่างตอนเราบุก และครึ่งบนตอนคนอื่นมาบุกเรา -->
@@ -68,6 +70,7 @@ const props = defineProps({
   myRank: { type: Number, default: null },
   total: { type: Number, default: 0 },
   team: { type: Array, default: () => [] },   // หน่วยรบจาก resolveBattleTeam
+  support: { type: Object, default: null },   // ตัวในช่องซัพพอร์ต (resolveSupport) — null = ว่าง
   arenaRef: { type: String, default: null },   // สนามที่ใส่อยู่ (rosterArena) — null = สนามฟรี
 })
 defineEmits(['pick', 'arena'])
@@ -114,6 +117,10 @@ const seasonLabel = computed(() => seasonMonthLabel(currentSeasonId()))
 .as-team-l { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .as-team-cap { font-size: .72rem; font-weight: 800; color: rgba(255,255,255,.7); }
 .as-thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 64px)); gap: 8px; margin-top: 8px; }
+.as-sup { position: relative; display: block; min-width: 0; }
+.as-sup small { position: absolute; left: 50%; bottom: -19px; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; background: #fde68a; color: #4a3430; font-size: .7rem; font-weight: 800; white-space: nowrap; }
+.as-sup-empty { display: block; box-sizing: border-box; width: 100%; aspect-ratio: 1; border: 2px dashed rgba(255,255,255,.55); border-radius: 12px; background: none; color: #fff; font: inherit; font-size: 1.2rem; cursor: pointer; }
+.as-thumbs { padding-bottom: 18px; }
 .as-team-empty { font-size: .74rem; font-weight: 700; color: #fde68a; line-height: 1.45; }
 
 .as-pick { border: var(--bw) solid var(--line); background: #fff; color: var(--ink); border-radius: 11px; padding: 9px 13px; font-family: inherit; font-weight: 800; font-size: .78rem; cursor: pointer; box-shadow: var(--pop); display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }

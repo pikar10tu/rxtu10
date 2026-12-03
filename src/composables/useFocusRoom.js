@@ -19,6 +19,10 @@ import { getAuth } from 'firebase/auth'
 import { app } from '../firebase/config.js'
 import { useAuthStore } from '../stores/auth.js'
 import { dayKey } from '../utils/dailyChallenge.js'
+import { PARK_K } from '../utils/focusLayout.js'
+import { encodeCompanion } from '../utils/companion.js'
+import { isFeatureOpen } from '../utils/featureFlags.js'
+import { useAppConfig } from './useAppConfig.js'
 import { encodeDoll } from '../utils/dollCode.js'
 import { dollOf } from '../utils/doll.js'
 import { cleanText } from '../utils/text.js'
@@ -51,7 +55,8 @@ const live = computed(() => {
   const now = Date.now()
   return Object.entries(all.value)
     .filter(([, p]) => p && (typeof p.at !== 'number' || now - p.at < STALE_MS))
-    .map(([uid, p]) => ({ uid, ...p }))
+    // พิกัดสวนจากเว็บเวอร์ชันก่อน (ไม่มี mk = แมพ ×2) → แปลงเป็นสเกลปัจจุบัน
+    .map(([uid, p]) => (p.zone === 'forest' && p.mk !== PARK_K ? { uid, ...p, x: p.x * PARK_K / (p.mk || 2), y: p.y * PARK_K / (p.mk || 2) } : { uid, ...p }))
 })
 export function useFocusPeople() { subPresence(); return { people: live, stop: unsubPresence } }
 
@@ -59,12 +64,17 @@ export function useFocusPeople() { subPresence(); return { people: live, stop: u
 const joined = ref(false)
 let beat = 0, visBound = false
 const meRef = () => dbRef(rtdb(), `focus/presence/${myUid()}`)
+function companionCode(u) {
+  return isFeatureOpen(useAppConfig().rawConfig.value, 'companionOpen', { isAdmin: useAuthStore().isAdmin }) ? encodeCompanion(u) : ''
+}
 function base() {
   const u = useAuthStore().userData
   return {
     name: cleanText(u?.nickname || 'เพื่อน', 24),
     house: u?.residence?.level || 1,
     doll: encodeDoll(dollOf(u).eq) || '',
+    cp: companionCode(u),   // 🐾 คู่หูที่พาอยู่ '<key>.<ดาว>'
+    mk: PARK_K,
     at: serverTimestamp(),
   }
 }
@@ -111,6 +121,7 @@ async function join(p, opts = {}) {   // p = { zone, seat, x, y, st }
     visBound = true; document.addEventListener('visibilitychange', () => patch({ away: document.hidden }))
     // 👗 เปลี่ยนชุดตอนอยู่ในห้อง → เพื่อนเห็นทันที (เขียนเฉพาะตอนรหัสชุดเปลี่ยนจริง · 27 พ.ย. user ขอ)
     watch(() => encodeDoll(dollOf(useAuthStore().userData).eq) || '', (d, old) => { if (d !== old) patch({ doll: d }) })
+    watch(() => companionCode(useAuthStore().userData), (cp, old) => { if (cp !== old) patch({ cp }) })
   }
 }
 function leave() {

@@ -71,6 +71,7 @@
         <button v-for="(p, i) in showcase" :key="p.id || i" class="pf-pet" @click="petPopup = p">
           <PetThumb :pet="p" />
         </button>
+        <button v-if="showSup" class="pf-pet pf-sup" aria-label="ซัพพอร์ต" @click="petPopup = showSup"><PetThumb :pet="showSup" /><small>ซัพพอร์ต</small></button>
       </div>
       <div v-else class="pf-team-empty">ยังไม่ได้ตั้งทีม</div>
 
@@ -196,6 +197,10 @@ const showcase = computed(() => {
   const ids = (view.value?.activePets || []).map(x => (typeof x === 'string' ? x : x?.instId)).filter(Boolean)
   return ids.map(id => pets.find(p => p.id === id || p.instId === id)).filter(Boolean)
 })
+// 🎗️ ตัวเอง = user doc · เพื่อน = แถว roster (sp)
+const showSup = computed(() => (view.value?.uid && view.value.uid === auth.currentUser?.uid
+  ? resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets)
+  : rosterSupport(members.rosterRows?.[view.value?.uid])))
 const hasContact = computed(() => {
   const c = view.value?.contact || {}
   return !!(c.phone || c.ig || c.line)
@@ -294,8 +299,10 @@ function startDuel() {
   cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
 }
 .pf-duel-btn:active { opacity: .8; }
+.pf-sup { position: relative; }
+.pf-sup small { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); font-size: .7rem; font-weight: 800; color: #8a5a00; white-space: nowrap; }
 .pf-team-empty { text-align: center; font-size: .7rem; color: rgba(0,0,0,.35); padding: 8px 0 14px; }
-.pf-showcase { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px 12px; max-height: 180px; overflow-y: auto; }
+.pf-showcase { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px 24px; max-height: 190px; overflow-y: auto; }
 .pf-pet { width: 58px; padding: 0; border: none; background: none; cursor: pointer; font-family: inherit; }
 .pf-pet:active { transform: scale(.92); }
 .pf-contact { padding: 14px 16px 16px; border-top: 1px solid rgba(0,0,0,.06); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

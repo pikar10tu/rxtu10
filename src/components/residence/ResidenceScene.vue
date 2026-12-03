@@ -13,7 +13,7 @@
       </component>
     </div>
     <!-- slot ได้ตำแหน่งหัวอวาตาร์ (px จริงในกล่อง) ไว้วางบับเบิ้ลคำพูด -->
-    <slot :head-x="head.x" :head-y="head.y" />
+    <slot :head-x="head.x" :head-y="head.y" :k="k" />
   </div>
 </template>
 
