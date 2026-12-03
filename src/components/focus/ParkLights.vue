@@ -1,4 +1,4 @@
-<!-- 💡 แสงไฟสวนตอนเย็น/กลางคืน: วงแสงบนพื้น (ใต้ตัวคน) + แสงหัวโคม + หิ่งห้อย · ภาพนิ่งล้วน ขยับแค่ความสว่าง
+<!-- 💡 แสงไฟสวนตอนเย็น/กลางคืน: วงแสงบนพื้น (ใต้ตัวคน) + แสงหัวโคม + หิ่งห้อย · ภาพนิ่งล้วน (วัด 3 ธ.ค.: หัวโคมกะพริบ 16 ดวงกิน ~25 fps) ขยับแค่หิ่งห้อย 6 ตัว
      floor = ชั้นพื้น · air = ชั้นหัวโคม/หิ่งห้อย (เหนือคน ใต้ป้ายห้อง) -->
 <template>
   <div class="pl" :class="[layer, tod]" aria-hidden="true">
@@ -8,7 +8,7 @@
       <i class="pool herd" :style="at(PARK_HERDER[0], PARK_HERDER[1])"></i>
     </template>
     <template v-else>
-      <i v-for="(l, i) in LAMPS" :key="i" class="head" :style="{ ...at(l[0] + 0.5, l[1] - 11.5), animationDelay: (i % 5) * -0.9 + 's' }"></i>
+      <i v-for="(l, i) in LAMPS" :key="i" class="head" :style="at(l[0] + 0.5, l[1] - 11.5)"></i>
       <template v-if="tod === 'night'"><i v-for="(f, i) in FLIES" :key="'f' + i" class="fly" :style="{ ...at(f[0], f[1]), animationDelay: i * -1.3 + 's', animationDuration: 6 + i % 4 + 's' }"></i></template>
     </template>
   </div>
@@ -19,7 +19,7 @@ import { PARK_LAMPS as LAMPS, PARK_HERDER } from '../../utils/focusLayout.js'
 
 defineProps({ layer: { type: String, required: true }, tod: { type: String, required: true } })
 const at = (x, y) => ({ left: x / 320 * 100 + '%', top: y / 200 * 100 + '%' })
-const FLIES = [[52, 148], [70, 166], [44, 172], [110, 60], [214, 58], [236, 120], [262, 96], [130, 150], [190, 160], [96, 110], [284, 60], [30, 60]]
+const FLIES = [[52, 148], [70, 166], [110, 60], [214, 58], [236, 120], [262, 96]]
 </script>
 
 <style scoped>
@@ -31,9 +31,8 @@ const FLIES = [[52, 148], [70, 166], [44, 172], [110, 60], [214, 58], [236, 120]
 .pool.water { width: 24%; aspect-ratio: 1.4; background: radial-gradient(closest-side, rgba(140, 235, 255, .6), rgba(120, 190, 255, .26) 50%, rgba(120, 180, 255, 0)); }
 .pool.herd { width: 13%; background: radial-gradient(closest-side, rgba(255, 220, 150, .5), rgba(255, 200, 110, 0)); }
 .dusk .pool { opacity: .5; }
-.head { width: 5.6%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(255, 246, 205, .95), rgba(255, 214, 120, .5) 35%, rgba(255, 200, 100, 0)); animation: pl-glow 3.6s ease-in-out infinite alternate; }
+.head { width: 5.6%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(255, 246, 205, .95), rgba(255, 214, 120, .5) 35%, rgba(255, 200, 100, 0)); }
 .dusk .head { opacity: .7; }
 .fly { width: 3px; height: 3px; background: #eaff9a; box-shadow: 0 0 6px 2px rgba(220, 255, 120, .8); opacity: 0; animation: pl-fly 7s ease-in-out infinite; }
-@keyframes pl-glow { from { opacity: .72; } to { opacity: 1; } }
 @keyframes pl-fly { 0%, 100% { opacity: 0; margin: 0; } 25% { opacity: 1; } 50% { opacity: .25; margin: -14px 0 0 12px; } 75% { opacity: 1; } 90% { margin: 4px 0 0 -8px; } }
 </style>
