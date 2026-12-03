@@ -1,9 +1,9 @@
 <!-- 🐾 คู่หูลอยข้างอวาตาร์ใน ResidenceScene (หน้าแรก/หน้าฉัน/การ์ดโปรไฟล์) · to = แตะแล้วไปไหน ('' = แตะแล้วลูบ กระโดด+ร้อง)
      เก็บน้องไว้ (stowed) = ปุ่ม 🐾 ที่เดิม ให้ยังเข้าหน้าคู่หูได้ -->
 <template>
-  <RouterLink v-if="stowed" :to="to" class="sc-nest" aria-label="คู่หูของฉัน เลือกตัวที่จะพาออกมา" :style="{ left: headX + dx * k + 'px', top: headY + 72 * k + 'px' }" @click.stop><Emoji char="🐾" /> คู่หู</RouterLink>
-  <component :is="to ? RouterLink : 'button'" v-else-if="ckey" :to="to || undefined" :type="to ? undefined : 'button'" class="sc" :aria-label="to ? 'คู่หู' : 'ลูบคู่หู'" :style="{ left: headX + dx * k + 'px', top: headY + 108 * k + 'px', '--k': k }" @click.stop="to || pet()">
-    <CompanionFigure ref="fig" layer="body" :ckey="ckey" :star="star" :scale="2 * k" />
+  <RouterLink v-if="stowed" :to="to" class="sc-nest" aria-label="คู่หูของฉัน เลือกตัวที่จะพาออกมา" :style="{ left: headX + dx * k + 'px', top: headY + 62 * k + 'px' }" @click.stop><Emoji char="🐾" /> คู่หู</RouterLink>
+  <component :is="to ? RouterLink : 'button'" v-else-if="ckey" :to="to || undefined" :type="to ? undefined : 'button'" class="sc" :aria-label="to ? 'คู่หู' : 'ลูบคู่หู'" :style="{ left: headX + dx * k + 'px', top: headY + SCENE_COMP.bottom * k + 'px', '--k': k }" @click.stop="to || pet()">
+    <CompanionFigure ref="fig" layer="body" :ckey="ckey" :star="star" :scale="SCENE_COMP.scale * k" />
   </component>
 </template>
 
@@ -12,10 +12,11 @@ import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { COMPANION } from '../../data/companions.js'
 import { playCompanionVoice } from '../../utils/companionArt.js'
+import { SCENE_COMP } from '../../utils/companion.js'
 import Emoji from '../shared/Emoji.vue'
 import CompanionFigure from './CompanionFigure.vue'
 
-const props = defineProps({ ckey: { type: String, default: '' }, star: { type: Number, default: 1 }, stowed: Boolean, to: { type: String, default: '' }, headX: { type: Number, required: true }, headY: { type: Number, required: true }, k: { type: Number, default: 1 }, dx: { type: Number, default: 62 } })
+const props = defineProps({ ckey: { type: String, default: '' }, star: { type: Number, default: 1 }, stowed: Boolean, to: { type: String, default: '' }, headX: { type: Number, required: true }, headY: { type: Number, required: true }, k: { type: Number, default: 1 }, dx: { type: Number, default: 68 } })
 const fig = ref(null)
 function pet() { fig.value?.joy(6); playCompanionVoice(COMPANION[props.ckey].sp) }
 </script>

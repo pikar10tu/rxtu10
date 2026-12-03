@@ -9,13 +9,13 @@
       <img class="rs-img" :src="src" :alt="tier.tierName" width="180" height="100" draggable="false" />
       <canvas ref="fx" class="rs-fx" width="180" height="100" aria-hidden="true"></canvas>
       <!-- 🐾 แสงหลังคู่หูอยู่ใต้อวาตาร์ · ตัวน้องอยู่ใน slot (SceneCompanion) -->
-      <span v-if="comp" class="rs-comp" :style="compPos"><CompanionFigure layer="back" :ckey="comp.ckey" :star="comp.star" :scale="S" /></span>
+      <span v-if="comp" class="rs-comp" :style="compPos"><CompanionFigure layer="back" :ckey="comp.ckey" :star="comp.star" :scale="SCENE_COMP.scale" /></span>
       <component :is="dollTo ? RouterLink : 'span'" v-if="eq" :to="dollTo || undefined" class="rs-doll" :style="dollPos" :aria-label="dollTo ? 'ห้องแต่งตัว' : undefined">
         <DollFigure :eq="eq" :scale="S" :aura="aura" :label="label" />
       </component>
     </div>
     <!-- slot ได้ตำแหน่งหัวอวาตาร์ (px จริงในกล่อง) ไว้วางบับเบิ้ลคำพูด -->
-    <slot :head-x="head.x" :head-y="head.y" :k="k" :comp-dx="COMP_DX[n] || 62" />
+    <slot :head-x="head.x" :head-y="head.y" :k="k" :comp-dx="COMP_DX[n] || SCENE_COMP.dx" />
   </div>
 </template>
 
@@ -24,6 +24,7 @@ import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import DollFigure from '../doll/DollFigure.vue'
 import CompanionFigure from '../companion/CompanionFigure.vue'
+import { SCENE_COMP } from '../../utils/companion.js'
 import { getTier, clampLevel } from '../../data/residence.js'
 import { sceneFx } from '../../utils/residenceFx.js'
 import { prefersReducedMotion } from '../../utils/motionPref.js'
@@ -37,7 +38,7 @@ const props = defineProps({
   fx: { type: Boolean, default: true },
   comp: { type: Object, default: null },      // คู่หู { ckey, star }
 })
-const S = 2
+const S = 2, MAN = 0.9   // MAN = ย่อตัวคน (ยึดจุดเท้า) เว้นที่ให้คู่หู
 const IMGS = import.meta.glob('../../assets/residence/res-*.webp', { eager: true, import: 'default' })
 const n = computed(() => clampLevel(props.scene))
 const tier = computed(() => getTier(n.value))
@@ -59,18 +60,18 @@ const FEET = { 12: [40, 84], 13: [36, 86], 15: [44, 76], 17: [38, 76], 19: [40, 
 // ตำแหน่งยอดหัวอวาตาร์ (กลางตัว) เป็น px ในกล่องจริง — ตัวสูง ~42 พิกเซลจากเท้า
 const head = computed(() => {
   const [x, y] = FEET[n.value] || [40, 88]
-  return { x: x * S * k.value, y: (y - 42) * S * k.value }
+  return { x: x * S * k.value, y: (y - 42 * MAN) * S * k.value }
 })
 // 🐾 ระยะคู่หูจากกลางตัว (ลบ = ฝั่งซ้าย) — ฉากที่ลานแคบ อยู่ขวาแล้วหลุดพื้น
-const COMP_DX = { 20: -58 }   // น้องกว้างสุด ~31 หน่วย (★★★) ต้องไม่โดนขอบซ้ายตัด
+const COMP_DX = { 20: -62 }   // น้องกว้างสุด ~31 หน่วย (★★★) ต้องไม่โดนขอบซ้ายตัด
 // พิกัดเดียวกับ SceneCompanion (กลางตัว +dx · ก้น canvas +108 จากยอดหัว · canvas 84×92)
 const compPos = computed(() => {
   const [x, y] = FEET[n.value] || [40, 88]
-  return { left: x * S + (COMP_DX[n.value] || 62) - 42 * S + 'px', top: (y - 42) * S + 108 - 92 * S + 'px' }
+  return { left: x * S + (COMP_DX[n.value] || SCENE_COMP.dx) - 42 * SCENE_COMP.scale + 'px', top: (y - 42 * MAN) * S + SCENE_COMP.bottom - 92 * SCENE_COMP.scale + 'px' }
 })
 const dollPos = computed(() => {
   const [x, y] = FEET[n.value] || [40, 88]
-  return { left: (x - 30) * S + 'px', top: (y - 52) * S + 'px' }
+  return { left: (x - 30) * S + 'px', top: (y - 52) * S + 'px', transformOrigin: `${30 * S}px ${52 * S}px`, '--man': MAN }
 })
 
 // ✨ เอฟเฟค: วาดบน canvas 180×100 ขยายแบบพิกเซลคม · หยุดเมื่อพ้นจอ/แท็บซ่อน/ผู้ใช้ตั้งลดการเคลื่อนไหว
@@ -115,6 +116,6 @@ watch(() => [n.value, props.fx], start)
 .rs-img { user-select: none; }
 .rs-fx { pointer-events: none; }
 .rs-comp { position: absolute; line-height: 0; pointer-events: none; }
-.rs-doll { position: absolute; line-height: 0; text-decoration: none; }
-a.rs-doll:active { transform: scale(.96); transform-origin: bottom center; }
+.rs-doll { transform: scale(var(--man)); position: absolute; line-height: 0; text-decoration: none; }
+a.rs-doll:active { transform: scale(calc(var(--man) * .96)); }
 </style>

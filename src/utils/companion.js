@@ -66,5 +66,7 @@ export function decodeCompanion(s) {
   const m = /^(\d_\d)\.([123])$/.exec(typeof s === 'string' ? s : '')
   return m && COMPANION[m[1]] ? { key: m[1], star: Number(m[2]) } : null
 }
+/** คู่หูในฉากบ้าน (px ของฉาก 360×200): scale = ขนาด · bottom = ก้น canvas ใต้ยอดหัวอวาตาร์ · dx = ห่างจากกลางตัว */
+export const SCENE_COMP = { scale: 1.65, bottom: 96, dx: 68 }
 /** companionOf → props ของ SceneCompanion · มีน้องแต่เก็บไว้ = stowed · ยังไม่มีน้อง = ไม่โชว์อะไร */
 export const sceneProps = (c) => (c.active ? { ckey: c.active, star: starOf(c.owned[c.active].xp) } : { stowed: Object.keys(c.owned).length > 0 })
