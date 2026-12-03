@@ -4,7 +4,7 @@
   <span ref="wrap" class="dollw" :class="{ 'au-glow': glows.length, 'au-off': !seen }" :style="wrapStyle">
   <canvas
     ref="cv" class="doll" :width="size.w * k" :height="size.h * k"
-    :style="{ width: size.w * k / dpr + 'px', height: size.h * k / dpr + 'px' }"
+    :style="{ width: size.w * px + 'px', height: size.h * px + 'px' }"
     :aria-label="label" role="img"
   ></canvas>
   <i v-if="layers.rainbow" class="au-rainbow"></i>
@@ -28,6 +28,7 @@ const props = defineProps({
   eq: { type: Object, required: true },
   scale: { type: Number, default: 4 },
   label: { type: String, default: 'ตัวละคร' },
+  exact: Boolean,   // ขนาดตรง scale เป๊ะ (ฉากที่ย่อ/ขยายทั้งก้อนและวางด้วยพิกัด) — ไม่งั้นจอ 125% ตัวโต 1.2 เท่า เท้า/กลางตัวเลื่อน
   maxParts: { type: Number, default: Infinity },   // เพดานละออง (งบห้อง Co-work · utils/roomFx.js)
   aura: { type: Boolean, default: true },   // ✨ ออร่าของแพง (ปิดได้ถ้าหน้าไหนอยากนิ่ง)
   glowOnly: { type: Boolean, default: false },   // เหลือแค่แสงเรืองรอบตัว ไม่มีอนุภาค/วงใต้เท้า (การ์ดเพื่อนครึ่งตัว — กันเอฟเฟคล้น · 20 พ.ย.)
@@ -38,7 +39,7 @@ const s = computed(() => Math.max(1, props.scale))   // รับเศษได
 // แก้: วาดเป็น "จุดจอจริง" จำนวนเต็มต่อพิกเซล (k) แล้วย่อ CSS กลับด้วย dpr — ขนาดคลาดจาก scale ได้นิดหน่อย แต่ทุกช่องเท่ากันเป๊ะ (19 พ.ย. 2026)
 const dpr = ref(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1)
 const k = computed(() => Math.max(1, Math.round(s.value * dpr.value)))
-const px = computed(() => k.value / dpr.value)   // 1 พิกเซลตุ๊กตา = กี่ px CSS (ขนาดประกายตามตัว)
+const px = computed(() => (props.exact ? s.value : k.value / dpr.value))   // 1 พิกเซลตุ๊กตา = กี่ px CSS (ขนาดประกายตามตัว)
 const out = computed(() => render(props.eq))
 const size = computed(() => ({ w: out.value.w, h: out.value.h }))
 // ✨ ออร่า 8 แบบ หลายอันพร้อมกันได้ (utils/dollAura.js) — glow รวมเป็น drop-shadow ต่อกัน · ring = วงใต้เท้า · ที่เหลือเป็นอนุภาค CSS

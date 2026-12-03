@@ -10,10 +10,10 @@
           <span v-for="p in withComp" :key="'b' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure layer="back" :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
         </template>
         <span v-for="p in placed" :key="p.uid" class="dp-doll" :style="p.pos">
-          <DollFigure :eq="p.eq" :scale="S" :label="`อวาตาร์ของ ${p.name}`" />
+          <DollFigure exact :eq="p.eq" :scale="S" :label="`อวาตาร์ของ ${p.name}`" />
         </span>
         <template v-if="compOpen">
-          <span v-for="p in withComp" :key="'c' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure layer="body" :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
+          <span v-for="p in withComp" :key="'c' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure layer="body" :face="p.face" :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
         </template>
       </div>
     </div>
@@ -43,10 +43,11 @@ const props = defineProps({
   rows: { type: Array, default: () => [] },   // กระดานเรียงแล้ว (rankRows)
   me: { type: String, default: '' },
 })
-const S = 2, CS = 1.2   // CS = ขนาดคู่หู (เล็กกว่าปกติ ไม่บังแท่นข้างๆ)
+const S = 2, CS = 1, MAN = 0.95, SOLE = 45   // SOLE = แถวพื้นรองเท้าในภาพตุ๊กตา · CS = ขนาดคู่หู · MAN = ย่อตัวคน (ยึดจุดเท้า)
 const { open: compOpen } = useCompanion()
 // จุดเท้า [x กลางตัว, y ยอดแท่น] ในพิกัดภาพ — ลำดับ 1, 2, 3 (วัดจากภาพ)
-const FEET = [[90, 70], [32, 80], [149, 86]]
+const FEET = [[90.5, 71], [32.5, 81], [148.5, 87]]
+const SIDE = [24, -21, 20]   // น้องอยู่ด้านนอก (อันดับ 2 ซ้าย · 3 ขวา) ไม่กองกลางแท่น
 
 const members = useMembersStore()
 onMounted(() => members.loadRoster())
@@ -56,9 +57,10 @@ const placed = computed(() => top.value.map((r, i) => {
   return {
     uid: r.uid, name: r.name || '?',
     eq: decodeDoll(members.rosterRows?.[r.uid]?.dl),
-    pos: { left: (x - 30) * S + 'px', top: (y - 52) * S + 'px' },
+    pos: { left: (x - 30) * S + 'px', top: (y - SOLE) * S + 'px', transform: `scale(${MAN})`, transformOrigin: `${30 * S}px ${SOLE * S}px` },
+    face: i === 2 ? -1 : 1,
     comp: decodeCompanion(members.rosterRows?.[r.uid]?.cp),
-    cpos: { left: (x + (i === 2 ? -21 : 21)) * S - 42 * CS + 'px', top: (y - 8) * S - 70 * CS + 'px' },
+    cpos: { left: (x + SIDE[i]) * S - 42 * CS + 'px', top: (y - 8) * S - 70 * CS + 'px' },
   }
 }))
 const withComp = computed(() => placed.value.filter(p => p.comp))
