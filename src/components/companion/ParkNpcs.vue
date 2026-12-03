@@ -80,7 +80,8 @@ function shop(n) {
 .pn-god { animation: pn-float 3s ease-in-out infinite; filter: drop-shadow(0 0 8px #fff3a8); }
 .pn-btn { pointer-events: auto; position: relative; z-index: 1; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--pop); font-size: 1.05rem; line-height: 1; cursor: pointer; display: grid; place-items: center; animation: pn-float 1.4s ease-in-out infinite; }
 .pn-btn::after { content: ''; position: absolute; inset: -5px; }
-.pn-mark { font-weight: 900; font-size: 1.3rem; line-height: 1; color: #ffd84d; text-shadow: 1px 0 #4a3430, -1px 0 #4a3430, 0 1px #4a3430, 0 -1px #4a3430, 0 2px #4a3430; animation: pn-float 1.4s ease-in-out infinite; }
+/* ป้ายกลมทึบ — ตัวหนังสือเปล่ากลืนกับต้นไม้บนมือถือ */
+.pn-mark { box-sizing: border-box; width: 24px; height: 24px; margin-bottom: 2px; border: 2px solid #4a3430; border-radius: 50%; background: #ffd84d; color: #4a3430; display: grid; place-items: center; font-weight: 900; font-size: 1rem; line-height: 1; animation: pn-float 1.4s ease-in-out infinite; }
 /* ข้างตัว ไม่โผล่เหนือหัว — ยืนใต้ลุงแล้วแถบชื่อห้องทับ */
 .pn-btn.side { position: absolute; left: calc(50% + 14px); bottom: 14px; }
 @keyframes pn-float { 50% { transform: translateY(-4px); } }
