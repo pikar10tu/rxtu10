@@ -1,0 +1,87 @@
+<!-- 🗺️ NPC + เควสในสวน + ร้านไข่ (ข้อมูลทั้งหมดอยู่ data/parkQuests.js) · วางใน .fo-world (ent = entStyle ของ FocusView) -->
+<template>
+  <div v-for="n in npcs" :key="n.id" class="pn" :style="ent(n.x, n.y, n.z)">
+    <span v-if="n.scene?.mark && !n.near" class="pn-mark" aria-hidden="true">{{ n.scene.mark }}</span>
+    <button v-if="n.near" type="button" class="pn-btn" :class="{ side: n.shop }" :aria-label="n.scene ? 'คุยกับ' + n.name : 'ร้านไข่คู่หู'" @click.stop="talk(n)"><Emoji :char="n.scene ? '💬' : '🥚'" /></button>
+    <div class="pn-doll" :class="{ 'pn-god': n.float }"><DollFigure :eq="n.eq" :scale="scale" :aura="false" :label="n.name" /></div>
+  </div>
+  <VnDialog v-if="vn" :key="vn.id" :npc="vn.npc" :lines="vn.lines" :ask="vn.ask" :busy="busy" @end="vn.end" @pick="vn.pick" />
+  <EggReveal v-if="egg" :ckey="egg" @close="egg = null" />
+</template>
+
+<script setup>
+import { computed, ref } from 'vue'
+import Emoji from '../shared/Emoji.vue'
+import DollFigure from '../doll/DollFigure.vue'
+import VnDialog from './VnDialog.vue'
+import EggReveal from './EggReveal.vue'
+import { NPCS } from '../../data/parkQuests.js'
+import { boughtToday, EGG_PRICE, BUY_PER_DAY, MAX_BUY } from '../../utils/companion.js'
+import { eggArt } from '../../utils/companionArt.js'
+import { useCompanion, EGG_ERROR } from '../../composables/useCompanion.js'
+import { dayKey } from '../../utils/dailyChallenge.js'
+import { useAuthStore } from '../../stores/auth.js'
+import { useToast } from '../../composables/useToast.js'
+import { PARK_K as K } from '../../utils/focusLayout.js'
+
+const props = defineProps({ ent: { type: Function, required: true }, me: { type: Object, default: null }, scale: { type: Number, default: 1 } })
+const auth = useAuthStore()
+const { toast } = useToast()
+const { state, getEgg, setQuest, npcScene } = useCompanion()
+const npcs = computed(() => Object.entries(NPCS).map(([id, n]) => ({
+  ...n, id, scene: npcScene(id), x: n.at[0] * K, y: n.at[1] * K, z: (n.z ?? n.at[1]) * K,
+  near: !!props.me && !props.me.walking && Math.hypot(props.me.x - n.near.x * K, (props.me.y - n.near.y * K) * n.near.ky) < n.near.r * K,
+})).filter(n => n.scene || n.shop))
+const vn = ref(null), egg = ref(null), busy = ref(false)
+const wrong = new Set()   // เควสที่เคยตอบผิดแล้ว (รอบนี้)
+let id = 0
+const close = () => { vn.value = null }
+const show = (npc, lines, o = {}) => { vn.value = { id: ++id, npc, lines, ask: null, end: close, pick: close, ...o } }
+async function hatch(how) {
+  if (busy.value) return
+  busy.value = true
+  const r = await getEgg(how)
+  busy.value = false
+  close()
+  if (r.error) toast(EGG_ERROR[r.error] || 'ลองใหม่อีกครั้งนะ', 'error')
+  else egg.value = r.key
+}
+const REWARDS = { egg: () => hatch('quest') }
+async function advance(quest, to) { close(); if (!await setQuest(quest, to)) toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะ', 'error') }
+function talk(n) {
+  const s = n.scene
+  if (!s) { shop(n); return }
+  const finish = (x) => (x.reward ? REWARDS[x.reward]() : x.next ? advance(s.quest, x.next) : close())
+  if (!s.ask) { show(n, s.lines, { end: () => finish(s) }); return }
+  show(n, wrong.has(s.quest) && s.again ? s.again : s.lines, {
+    ask: { text: s.ask.text, options: s.ask.options.map(o => ({ key: o.key, label: o.label, img: o.egg ? eggArt(o.egg) : '' })) },
+    pick: (k) => {
+      const o = s.ask.options.find(x => x.key === k)
+      if (!o.next) wrong.add(s.quest)
+      show(n, o.lines, { end: () => finish(o) })
+    },
+  })
+}
+function shop(n) {
+  const full = state.value.bought >= MAX_BUY, today = boughtToday(state.value, dayKey()), shut = today >= BUY_PER_DAY
+  show(n, [], {
+    ask: {
+      text: full ? 'เธอรับไปหมดทุกตัวแล้ว ไม่มีไข่เหลือแล้วล่ะ' : shut ? 'วันนี้ไข่หมดเล้าแล้วล่ะ พรุ่งนี้ค่อยมาใหม่นะ' : `เอาไข่อีกสักฟองไหม รับรองไม่ซ้ำตัวเดิม (วันนี้ซื้อแล้ว ${today}/${BUY_PER_DAY})`,
+      options: [...(full || shut ? [] : [{ key: 'buy', label: `ซื้อ ${EGG_PRICE.toLocaleString()} เหรียญ`, img: eggArt('old'), disabled: (auth.userData?.coins || 0) < EGG_PRICE }]), { key: 'no', label: 'ไว้ก่อน' }],
+    },
+    pick: (k) => (k === 'buy' ? hatch('buy') : close()),
+  })
+}
+</script>
+
+<style scoped>
+.pn { position: absolute; transform: translate(-50%, -100%); pointer-events: none; display: flex; flex-direction: column; align-items: center; }
+.pn-doll { line-height: 0; zoom: var(--zs, 1); }
+.pn-god { animation: pn-float 3s ease-in-out infinite; filter: drop-shadow(0 0 8px #fff3a8); }
+.pn-btn { pointer-events: auto; position: relative; z-index: 1; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--pop); font-size: 1.05rem; line-height: 1; cursor: pointer; display: grid; place-items: center; animation: pn-float 1.4s ease-in-out infinite; }
+.pn-btn::after { content: ''; position: absolute; inset: -5px; }
+.pn-mark { font-weight: 900; font-size: 1.3rem; line-height: 1; color: #ffd84d; text-shadow: 1px 0 #4a3430, -1px 0 #4a3430, 0 1px #4a3430, 0 -1px #4a3430, 0 2px #4a3430; animation: pn-float 1.4s ease-in-out infinite; }
+/* ข้างตัว ไม่โผล่เหนือหัว — ยืนใต้ลุงแล้วแถบชื่อห้องทับ */
+.pn-btn.side { position: absolute; left: calc(50% + 14px); bottom: 14px; }
+@keyframes pn-float { 50% { transform: translateY(-4px); } }
+</style>

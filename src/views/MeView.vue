@@ -8,7 +8,8 @@
       <!-- การ์ดโปรไฟล์: พื้นย้อมสีกรอบบ้าน (frameColor ของเลเวล) · ชื่อบ้าน · ทีมเฝ้าบ้าน · ตัวเลขหลัก -->
       <!-- 🏠 ฉากบ้านเป็นปกการ์ด อวาตาร์ยืนในฉาก (20 พ.ย. 2026 · พื้นการ์ดร้านตกแต่งเลิกแล้ว) · แตะอวาตาร์ = ห้องแต่งตัว -->
       <section class="me-card" :style="{ '--tier': tier.frameColor }">
-      <ResidenceScene class="me-scene" :scene="myScene" :eq="myDoll" doll-to="/doll" label="อวาตาร์ของฉัน">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="me-scene" :scene="myScene" :eq="myDoll" doll-to="/doll" label="อวาตาร์ของฉัน">
+        <SceneCompanion v-if="compOpen" v-bind="compProps" to="/companion" :head-x="headX" :head-y="headY" :k="k" :dx="compDx" />
         <button type="button" class="place-tag me-place" :style="{ '--tier': sceneTier.frameColor }" @click="pickOpen = true"><Emoji :char="sceneTier.art" /> {{ sceneTier.tierName }} <b>›</b></button>
         <!-- 🪪 ป้ายชื่อลอยบนฟ้า (แบบ 1 เหมือนการ์ดโปรไฟล์ · user 20 พ.ย. 2026) -->
         <div class="me-plate">
@@ -73,6 +74,7 @@
         <div class="me-guard">
           <span class="me-guard-cap">ทีมเฝ้าบ้าน</span>
           <span v-for="(g, i) in guard" :key="i" class="me-guard-pet"><Emoji :char="g" /></span>
+          <span v-if="guardSup" class="me-guard-pet sup" title="ซัพพอร์ต" aria-label="ซัพพอร์ต"><Emoji :char="guardSup" /></span>
           <span v-if="!guard.length" class="me-guard-none">ยังไม่ได้จัด</span>
           <button class="me-guard-edit" @click="teamOpen = true"><Emoji char="⚙️" /> จัดทีม</button>
         </div>
@@ -146,7 +148,7 @@ import ProfileModal from '../components/members/ProfileModal.vue'
 import { useMembersStore } from '../stores/members.js'
 import { getTier, sceneOf } from '../data/residence.js'
 import { getPetDef } from '../data/index.js'
-import { resolveBattleTeam } from '../utils/petTeam.js'
+import { resolveBattleTeam, resolveSupport } from '../utils/petTeam.js'
 import { toMember } from '../utils/roster.js'
 import FeedbackModal from '../components/shared/FeedbackModal.vue'
 import ShowcaseEditor from '../components/shared/ShowcaseEditor.vue'
@@ -158,6 +160,9 @@ import CosFrame from '../components/cosmetics/CosFrame.vue'
 import CosName from '../components/cosmetics/CosName.vue'
 import { mbtiOf, MBTI_ICON } from '../data/mbti.js'
 import ResidenceScene from '../components/residence/ResidenceScene.vue'
+import SceneCompanion from '../components/companion/SceneCompanion.vue'
+import { useCompanion } from '../composables/useCompanion.js'
+import { sceneProps } from '../utils/companion.js'
 import ResidenceSheet from '../components/residence/ResidenceSheet.vue'
 import TitlePill from '../components/shared/TitlePill.vue'
 import { cosOf } from '../utils/cosmetics.js'
@@ -167,6 +172,8 @@ import { achievementTitle } from '../utils/achievements.js'
 import { sfx, sfxOn, setSfxOn } from '../utils/sfx.js'
 
 const auth = useAuthStore()
+const { open: compOpen, state: comp } = useCompanion()
+const compProps = computed(() => sceneProps(comp.value))
 const members = useMembersStore()
 
 // ── การ์ดโปรไฟล์ ──
@@ -178,6 +185,7 @@ const pickOpen = ref(false)
 const myTrack = computed(() => ({ sci: ['Sci', '#22c55e'], care: ['Care', '#3b82f6'] })[auth.userData?.track] || null)
 const myMbti = computed(() => mbtiOf(auth.userData?.mbti))
 const myDoll = computed(() => dollOf(auth.userData).eq)
+const guardSup = computed(() => getPetDef(resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets)?.id)?.emoji || null)
 const guard = computed(() => resolveBattleTeam(auth.userData?.activePets, auth.userData?.pets)
   .map(p => getPetDef(p.id)?.emoji).filter(Boolean))
 
@@ -364,6 +372,7 @@ async function save() {
 .me-avatar-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
 .me-home { font-size: .76rem; font-weight: 700; color: var(--muted); margin: 2px 0 6px; }
 .me-guard { display: flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; color: var(--muted); }
+.me-guard-pet.sup { border: 2px dashed #e0a21b; }
 .me-guard-cap { margin-right: 2px; }
 .me-guard-pet { width: 34px; height: 34px; display: grid; place-items: center; font-size: 1.25rem; background: rgba(255,255,255,.8); border: var(--bw) solid var(--line); border-radius: 10px; }
 .me-tabs { display: flex; gap: 4px; scroll-margin-top: 12px; margin: 16px 0 0; background: var(--primary-light); padding: 4px; border-radius: 14px; }

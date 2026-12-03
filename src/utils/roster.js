@@ -20,6 +20,7 @@ import { applySeasonReset, currentSeasonId } from './pvpSeason.js'
 import { rosterCos } from './cosmetics.js'
 import { mbtiOf } from '../data/mbti.js'
 import { rosterArena } from './arenas.js'
+import { encodeCompanion } from './companion.js'
 
 const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) ? v : d)
 
@@ -74,6 +75,7 @@ export function buildRosterRow(u, prev) {
   const pvp = applySeasonReset(d.pvp, currentSeasonId())
   const cs = rosterCos(d)
   const ar = rosterArena(d)
+  const cp = encodeCompanion(d)
 
   return {
     s:  d.studentId ?? null,
@@ -103,6 +105,8 @@ export function buildRosterRow(u, prev) {
     ...(cs ? { cs } : {}),
     // 🧍 ตุ๊กตา (รหัสสั้น utils/dollCode.js) — ใส่เฉพาะคนที่เคยแต่ง · ไม่มี = ฝั่งอ่านวาดชุดเริ่มต้น
     ...(d.doll ? { dl: encodeDoll(dollOf(d).eq) } : {}),
+    // 🐾 คู่หูที่พาอยู่ '<key>.<ดาว>' — เก็บน้อง/ไม่มี = ไม่ใส่
+    ...(cp ? { cp } : {}),
     // ✨ คะแนนเฉิดฉาย (ลับ · utils/fashionScore.js) — ใช้เรียงรายชื่อเพื่อน ไม่โชว์ตัวเลข
     fs: fashionScore(d),
     // สนามประลองที่ใส่อยู่ (id สั้น · แชมป์พ่วงอันดับ 'ch-2026-09#3') — ครึ่งบนของฉากต่อสู้ตอนมีคนมาบุก

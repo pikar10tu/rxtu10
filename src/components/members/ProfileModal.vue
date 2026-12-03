@@ -5,7 +5,8 @@
     <div class="pf-box">
       <!-- Tier 1: hero (residence art = the flex background) -->
       <!-- 🏠 ฉากบ้านที่เจ้าของเลือกโชว์เป็นปก อวาตาร์ยืนในฉาก (20 พ.ย. 2026 · พื้นการ์ดร้านตกแต่งเลิกแล้ว) -->
-      <ResidenceScene class="pf-scene" :scene="sceneN" :eq="dollEq" :doll-to="isMe ? '/doll' : ''" :label="`อวาตาร์ของ ${view.nickname || ''}`">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="pf-scene" :scene="sceneN" :eq="dollEq" :doll-to="isMe ? '/doll' : ''" :label="`อวาตาร์ของ ${view.nickname || ''}`">
+        <SceneCompanion v-if="compOpen && comp" :ckey="comp.key" :star="comp.star" :head-x="headX" :head-y="headY" :k="k" :dx="compDx" />
         <button class="pf-x" aria-label="ปิด" @click="$emit('close')">✕</button>
         <span class="place-tag pf-scene-tag" :style="{ '--tier': sceneTier.frameColor, cursor: 'default' }"><Emoji :char="sceneTier.art" /> {{ sceneTier.tierName }}</span>
         <!-- 🪪 ป้ายชื่อลอยบนฟ้า (แบบ 1 · user เคาะ 20 พ.ย. 2026 "เผื่อเพื่อนแคปไปอวด"): รูป + ชื่อ + ฉายา + สาย + MBTI อยู่ในฉากเดียว -->
@@ -71,6 +72,7 @@
         <button v-for="(p, i) in showcase" :key="p.id || i" class="pf-pet" @click="petPopup = p">
           <PetThumb :pet="p" />
         </button>
+        <button v-if="showSup" class="pf-pet pf-sup" aria-label="ซัพพอร์ต" @click="petPopup = showSup"><PetThumb :pet="showSup" /><small>ซัพพอร์ต</small></button>
       </div>
       <div v-else class="pf-team-empty">ยังไม่ได้ตั้งทีม</div>
 
@@ -108,6 +110,9 @@ import AchievementGrid from '../shared/AchievementGrid.vue'
 import { fetchAchievementItems } from '../../composables/useAchievementItems.js'
 import CosFrame from '../cosmetics/CosFrame.vue'
 import CosName from '../cosmetics/CosName.vue'
+import SceneCompanion from '../companion/SceneCompanion.vue'
+import { useCompanion } from '../../composables/useCompanion.js'
+import { encodeCompanion, decodeCompanion } from '../../utils/companion.js'
 import ResidenceScene from '../residence/ResidenceScene.vue'
 import TitlePill from '../shared/TitlePill.vue'
 import { dollOf } from '../../utils/doll.js'
@@ -173,6 +178,8 @@ const petPopup = ref(null)
 const cos = computed(() => full.value ? cosOf(full.value) : (props.member?.cosmetics || {}))
 
 // 🧍 อวาตาร์: doc เต็มมีของจริง · ระหว่างรอใช้รหัสจากแถว roster (members.doll = dl) — ไม่มีจอว่าง
+const { open: compOpen } = useCompanion()
+const comp = computed(() => full.value ? decodeCompanion(encodeCompanion(full.value)) : null)
 const dollEq = computed(() => (full.value?.doll ? dollOf(full.value).eq : decodeDoll(props.member?.doll)))
 
 const lvl  = computed(() => view.value?.residence?.level || 1)
@@ -196,6 +203,10 @@ const showcase = computed(() => {
   const ids = (view.value?.activePets || []).map(x => (typeof x === 'string' ? x : x?.instId)).filter(Boolean)
   return ids.map(id => pets.find(p => p.id === id || p.instId === id)).filter(Boolean)
 })
+// 🎗️ ตัวเอง = user doc · เพื่อน = แถว roster (sp)
+const showSup = computed(() => (view.value?.uid && view.value.uid === auth.currentUser?.uid
+  ? resolveSupport(auth.userData?.supportPet, auth.userData?.pets, auth.userData?.activePets)
+  : rosterSupport(members.rosterRows?.[view.value?.uid])))
 const hasContact = computed(() => {
   const c = view.value?.contact || {}
   return !!(c.phone || c.ig || c.line)
@@ -294,8 +305,10 @@ function startDuel() {
   cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
 }
 .pf-duel-btn:active { opacity: .8; }
+.pf-sup { position: relative; }
+.pf-sup small { position: absolute; left: 50%; bottom: -17px; transform: translateX(-50%); font-size: .7rem; font-weight: 800; color: #8a5a00; white-space: nowrap; }
 .pf-team-empty { text-align: center; font-size: .7rem; color: rgba(0,0,0,.35); padding: 8px 0 14px; }
-.pf-showcase { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px 12px; max-height: 180px; overflow-y: auto; }
+.pf-showcase { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px 12px 24px; max-height: 190px; overflow-y: auto; }
 .pf-pet { width: 58px; padding: 0; border: none; background: none; cursor: pointer; font-family: inherit; }
 .pf-pet:active { transform: scale(.92); }
 .pf-contact { padding: 14px 16px 16px; border-top: 1px solid rgba(0,0,0,.06); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }

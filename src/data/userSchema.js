@@ -19,6 +19,8 @@ export const USER_DEFAULTS = {
   photoMiniSize: null, // ขนาดของตัวจิ๋ว (px) — ต่างจาก MINI_SIZE = รุ่นเก่า หน้าฉันสร้างใหม่ให้
   coins: 0,
   wishDay: null,       // ⛲ วันที่ขอพรที่น้ำพุล่าสุด (dayKey) · utils/fountainWish.js
+  quests: {},          // 🗺️ เควสในสวน { <id>: ขั้น } · data/parkQuests.js
+  companion: { bought: 0, buyDay: '', buyN: 0, active: null, owned: {} },   // 🐾 คู่หู (utils/companion.js companionOf กันค่าเพี้ยน)
   wishCoins: 0,        // เงินที่ได้จากการขอพรครั้งล่าสุด
   pets: [],
   activePets: [null, null, null],
@@ -224,6 +226,8 @@ export function normalizeUserData(data) {
   d.study     = { ...USER_DEFAULTS.study,     ...(isObj(data.study)     ? data.study     : {}) }
   d.dailyQuest = { ...USER_DEFAULTS.dailyQuest, ...(isObj(data.dailyQuest) ? data.dailyQuest : {}) }
   d.pvp        = { ...USER_DEFAULTS.pvp,        ...(isObj(data.pvp)        ? data.pvp        : {}) }
+  d.companion  = { ...USER_DEFAULTS.companion,  ...(isObj(data.companion)  ? data.companion  : {}) }
+  d.quests     = isObj(data.quests) ? data.quests : {}
   d.expedition = isObj(data.expedition) ? data.expedition : null
   d.likedBy   = isObj(data.likedBy) ? data.likedBy : {}
   d.minigames = isObj(data.minigames) ? { ...data.minigames } : {}
