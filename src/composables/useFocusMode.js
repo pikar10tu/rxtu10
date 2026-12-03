@@ -167,7 +167,7 @@ let meowT = 0
 function meowLoop() {
   clearTimeout(meowT)
   if (!(state.active && state.onQuiz && CAT_ZONES.has(state.zone))) return
-  meowT = setTimeout(() => { if (!document.hidden) chime('meow'); meowLoop() }, (90 + Math.random() * 150) * 1000)
+  meowT = setTimeout(() => { if (!document.hidden) chime('animal'); meowLoop() }, (90 + Math.random() * 150) * 1000)
 }
 watch(() => [state.active, state.onQuiz, state.zone], meowLoop)
 

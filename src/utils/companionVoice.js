@@ -69,3 +69,9 @@ export const VOICES = [
   [0, 0.17].map((t, i) => meow(t, 0.15, [[0, 520], [0.5, 780 + i * 80], [1, 560]], { saw: 1, a: hill, F: [[[[0, 450], [0.5, 800], [1, 500]], 180, 1], [2300, 400, 0.5]] })),   // Bramble: อู๊ดจิ๋ว
   [0, 0.1, 0.2, 0.3].map((t, i) => bark(t, 0.08, [[0, 800 + i * 40], [0.3, 1050 + i * 40], [1, 600]], { br: 0.1, rough: 0.07 })),   // Yuki: เก๊กๆ ชวนเล่น
 ]
+/** สุ่ม 0..n-1 ไม่ซ้ำตัวก่อนหน้า */
+export function pickOther(n, last, rand = Math.random) {
+  if (last < 0 || last >= n) return Math.floor(rand() * n)
+  const i = Math.floor(rand() * (n - 1))
+  return i >= last ? i + 1 : i
+}
