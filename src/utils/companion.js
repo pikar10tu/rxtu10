@@ -6,6 +6,11 @@ export const MEALS = 10, XP_FOOD = 10, XP_LIKE = 20, XP_2 = 200, XP_3 = 600
 export const MAX_BUY = COMPANIONS.length - 1
 export const EGG_PRICE = 300000, BUY_PER_DAY = 5   // ซื้อได้วันละ 5 (รีเซ็ตเที่ยงคืนไทย พร้อมดวง)
 export const starOf = (xp) => (xp >= XP_3 ? 3 : xp >= XP_2 ? 2 : 1)
+/** ความคืบหน้าเฉพาะขั้นนี้ { now, need } · เต็ม ★★★ = เต็มแถบ */
+export function stageOf(xp) {
+  const lo = xp >= XP_2 ? XP_2 : 0, hi = xp >= XP_2 ? XP_3 : XP_2
+  return { now: Math.min(xp, hi) - lo, need: hi - lo }
+}
 const int = (v) => (Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
 
 /** อ่านจาก user doc แบบกันค่าเพี้ยน */

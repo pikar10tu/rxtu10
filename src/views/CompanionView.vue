@@ -9,8 +9,8 @@
           <CompanionToy ref="fig" class="cp-pet" :ckey="c.key" :star="star" @tap="stroke" @fling="stroke" />
           <div class="cp-info"><b>{{ c.name }}</b><span>{{ c.variant }}</span><span class="cp-star" :aria-label="`${star} ดาว`">{{ '★'.repeat(star) }}{{ '☆'.repeat(3 - star) }}</span><small>แตะเพื่อลูบ ลากเล่นก็ได้</small><button type="button" class="cp-stow" @click="pick(null)">เก็บน้อง</button></div>
         </div>
-        <div class="cp-bar" role="progressbar" :aria-valuenow="o.xp" aria-valuemin="0" :aria-valuemax="XP_3" aria-label="ค่าเติบโต"><i :style="{ width: o.xp / XP_3 * 100 + '%' }"></i></div>
-        <p class="cp-sub">{{ maxed ? 'โตเต็มที่แล้ว' : `เติบโต ${o.xp}/${star === 1 ? XP_2 : XP_3} · วันนี้กิน ${fed}/${MEALS} มื้อ` }}</p>
+        <div class="cp-bar" role="progressbar" :aria-valuenow="stage.now" aria-valuemin="0" :aria-valuemax="stage.need" aria-label="ค่าเติบโต"><i :key="c.key + star" :style="{ width: stage.now / stage.need * 100 + '%' }"></i></div>
+        <p class="cp-sub">{{ maxed ? 'โตเต็มที่แล้ว' : `${'★'.repeat(star)} → ${'★'.repeat(star + 1)} ${stage.now}/${stage.need} · วันนี้กิน ${fed}/${MEALS} มื้อ` }}</p>
         <template v-if="!maxed">
           <div class="cp-foods">
             <button v-for="f in COMPANION_FOOD" :key="f.id" type="button" :disabled="busy || fed >= MEALS || !have(f.id)" @click="give(f.id)">
@@ -53,7 +53,7 @@ import { COMPANIONS, COMPANION, COMPANION_FOOD } from '../data/companions.js'
 import { getCrop } from '../data/crops.js'
 import EggReveal from '../components/companion/EggReveal.vue'
 import { useConfirm } from '../composables/useConfirm.js'
-import { boughtToday, EGG_PRICE, BUY_PER_DAY, MAX_BUY, MEALS, XP_2, XP_3, starOf, fedToday, likes } from '../utils/companion.js'
+import { boughtToday, EGG_PRICE, BUY_PER_DAY, MAX_BUY, MEALS, XP_3, starOf, stageOf, fedToday, likes } from '../utils/companion.js'
 import { playCompanionVoice, playEggChime, eggArt } from '../utils/companionArt.js'
 import { dayKey } from '../utils/dailyChallenge.js'
 import { useCompanion, EGG_ERROR } from '../composables/useCompanion.js'
@@ -68,6 +68,7 @@ const count = computed(() => Object.keys(state.value.owned).length)
 const c = computed(() => COMPANION[state.value.active])
 const o = computed(() => state.value.owned[state.value.active])
 const star = computed(() => starOf(o.value?.xp || 0))
+const stage = computed(() => stageOf(o.value?.xp || 0))
 const maxed = computed(() => (o.value?.xp || 0) >= XP_3)
 const fed = computed(() => fedToday(o.value, dayKey()))
 const have = (id) => Math.max(0, auth.userData?.farm?.inventory?.[id] || 0)
