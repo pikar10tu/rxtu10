@@ -4,6 +4,8 @@
 //  กฎเสียง (user 22 พ.ย. 2026): ไม่น่ารำคาญ ไม่มีเสียงแหลมจี้ถี่ · ฉาบนุ่ม ≤2 ครั้ง/ห้อง · โน้ตบนสุด ≤ ~700Hz
 //  ชื่อเพลง: "lofi - <ชื่ออังกฤษตามมู้ด>" ห้ามซ้ำชื่อเพลงจริง ห้ามชนชื่อเสียงพื้น/ฝน
 // ════════════════════════════════════════════════════════════
+import { soundOff } from './focusPrefs.js'
+import { VOICES, render, SR, pickOther } from './companionVoice.js'
 import { reactive } from 'vue'
 
 // mood · style pad/pluck · swing+walk = แจ๊ส · hat = ฉาบนุ่มต่อห้อง (0–2)
@@ -252,8 +254,25 @@ async function playMeow() {
     const src = ac.createBufferSource(); src.buffer = meowBufs[i]; src.connect(master); src.start()
   } catch { /* โหลดไม่ได้ = เงียบไป */ }
 }
-export function chime(kind) {
+// 🐾 สุ่ม 1 ใน 9 (แมวเดิม + คู่หู) ไม่ซ้ำตัวเดิมติดกัน · คู่หูเบาลงให้ดังพอๆ กับคลิปแมว
+const animalBufs = []
+let lastAnimal = -1
+function playAnimal() {
+  const i = pickOther(VOICES.length + 1, lastAnimal)
+  lastAnimal = i
+  if (i === VOICES.length) { playMeow(); return }
   if (!ctx() || audioState.muted || audioState.quiet) return
+  if (!animalBufs[i]) {
+    const d = render(VOICES[i])
+    animalBufs[i] = ac.createBuffer(1, d.length, SR)
+    animalBufs[i].getChannelData(0).set(d)
+  }
+  const src = ac.createBufferSource(), g = ac.createGain()
+  src.buffer = animalBufs[i]; src.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.18
+  src.connect(g).connect(master); src.start()
+}
+export function chime(kind) {
+  if (soundOff(kind) || !ctx() || audioState.muted || audioState.quiet) return
   const t = ac.currentTime, g = ac.createGain(), lp = ac.createBiquadFilter()
   lp.type = 'lowpass'; lp.frequency.value = 1800
   g.gain.value = 0.5; lp.connect(g).connect(master)
@@ -285,7 +304,9 @@ export function chime(kind) {
     tone(0.3, 0.55, [1300, 2200, 1250], 0.09)
     return
   }
-  if (kind === 'meow') { playMeow(); return }   // เสียงแมวจริง (ไฟล์) สุ่ม 1 ใน 7
+  if (kind === 'animal') { playAnimal(); return }   // สัตว์ร้องนานๆ ที: แมวจริง + คู่หู 8 ชนิด
+  if (kind === 'meow' || kind === 'catwalk') { playMeow(); return }   // เสียงแมวจริง (ไฟล์) สุ่ม 1 ใน 7
+  if (kind === 'wish') { [392, 494, 587, 698].forEach((f, i) => { note(f, i * 0.13, 1.6, 0.13); note(f / 2, i * 0.13, 1.8, 0.06) }); return }   // พรเทพธิดา
   if (kind === 'door') { note(784, 0, 0.9, 0.12); note(659, 0.14, 1.1, 0.1) }   // กริ๊ง
   else { note(520, 0, 0.18, 0.12); note(390, 0.03, 0.2, 0.06) }                 // ป๊อก
 }

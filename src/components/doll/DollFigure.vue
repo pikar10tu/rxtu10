@@ -1,7 +1,7 @@
 <!-- 🧍 ตุ๊กตา avatar — วาดลง canvas แบบพิกเซลคม · ขยายเป็นจำนวนเต็มเท่าเท่านั้น (18 พ.ย. 2026)
      props: eq = { s, c, h, e, m, t, b, k, o, x, a, i, w } · scale = 1,2,3… -->
 <template>
-  <span class="dollw" :class="{ 'au-glow': glows.length }" :style="wrapStyle">
+  <span ref="wrap" class="dollw" :class="{ 'au-glow': glows.length, 'au-off': !seen }" :style="wrapStyle">
   <canvas
     ref="cv" class="doll" :width="size.w * k" :height="size.h * k"
     :style="{ width: size.w * k / dpr + 'px', height: size.h * k / dpr + 'px' }"
@@ -13,7 +13,7 @@
   <template v-for="(r, i) in layers.rings" :key="'r' + i">
     <i v-for="j in 2" :key="j" class="au-ring" :style="{ '--au': r, animationDelay: i * 0.8 + (j - 1) * 1.3 + 's', bottom: 'calc(var(--px) * ' + (3 + i * 2) + ')' }"></i>
   </template>
-  <i v-for="(p, i) in layers.particles" :key="i" :class="'pt pt-' + p.type" :style="{ left: p.left + '%', top: p.top + '%', '--au': p.color, '--dx': 'calc(var(--px) * ' + p.dx + ')', animationDelay: p.delay + 's' }"></i>
+  <i v-for="(p, i) in shown" :key="i" :class="'pt pt-' + p.type" :style="{ left: p.left + '%', top: p.top + '%', '--au': p.color, '--dx': 'calc(var(--px) * ' + p.dx + ')', animationDelay: p.delay + 's' }"></i>
   </span>
 </template>
 
@@ -22,15 +22,17 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { render } from '../../utils/dollRender.js'
 import { aurasOf } from '../../utils/doll.js'
 import { auraLayers } from '../../utils/dollAura.js'
+import { spread } from '../../utils/roomFx.js'
 
 const props = defineProps({
   eq: { type: Object, required: true },
   scale: { type: Number, default: 4 },
   label: { type: String, default: 'ตัวละคร' },
+  maxParts: { type: Number, default: Infinity },   // เพดานละออง (งบห้อง Co-work · utils/roomFx.js)
   aura: { type: Boolean, default: true },   // ✨ ออร่าของแพง (ปิดได้ถ้าหน้าไหนอยากนิ่ง)
   glowOnly: { type: Boolean, default: false },   // เหลือแค่แสงเรืองรอบตัว ไม่มีอนุภาค/วงใต้เท้า (การ์ดเพื่อนครึ่งตัว — กันเอฟเฟคล้น · 20 พ.ย.)
 })
-const cv = ref(null)
+const cv = ref(null), wrap = ref(null), seen = ref(true)   // seen = อยู่ในจอ (นอกจอหยุดออร่า)
 const s = computed(() => Math.max(1, props.scale))   // รับเศษได้ (โหมดโฟกัสใช้ 1.5) — k ด้านล่างปัดเป็นจุดจอเต็มจำนวนอยู่แล้ว ภาพคมเสมอ
 // จอสเกลเศษ (Windows 125% · มือถือ DPR 2.75) → 1 พิกเซลตุ๊กตา = จุดจอไม่เต็มจำนวน → บางช่องกว้างกว่าช่องอื่น ซ้ายขวาไม่เท่ากัน
 // แก้: วาดเป็น "จุดจอจริง" จำนวนเต็มต่อพิกเซล (k) แล้วย่อ CSS กลับด้วย dpr — ขนาดคลาดจาก scale ได้นิดหน่อย แต่ทุกช่องเท่ากันเป๊ะ (19 พ.ย. 2026)
@@ -42,6 +44,7 @@ const size = computed(() => ({ w: out.value.w, h: out.value.h }))
 // ✨ ออร่า 8 แบบ หลายอันพร้อมกันได้ (utils/dollAura.js) — glow รวมเป็น drop-shadow ต่อกัน · ring = วงใต้เท้า · ที่เหลือเป็นอนุภาค CSS
 const auras = computed(() => (props.aura ? aurasOf(props.eq) : []))
 const layers = computed(() => { const L = auraLayers(auras.value); return props.glowOnly ? { ...L, rings: [], floors: [], particles: [] } : L })   // glowOnly ยังเก็บ rainbow (เป็นแสงรอบตัว)
+const shown = computed(() => spread(layers.value.particles, props.maxParts))
 const glows = computed(() => layers.value.glows)
 const shadow = (m) => glows.value.map(c => `drop-shadow(0 0 calc(var(--px) * ${m}) ${c})`).join(' ')
 // ขอบพิกเซลสีคมรอบตัว (drop-shadow ไม่เบลอ 4 ทิศ) — ชุดเรืองดูมีขอบแสงชัด (22 พ.ย.)
@@ -64,6 +67,13 @@ function draw() {
   }
 }
 onMounted(draw)
+let io
+onMounted(() => {
+  if (!props.aura) return
+  io = new IntersectionObserver((es) => { seen.value = es[es.length - 1].isIntersecting }, { rootMargin: '40px' })
+  io.observe(wrap.value)
+})
+onBeforeUnmount(() => io?.disconnect())
 watch([out, k], () => requestAnimationFrame(draw))
 // ซูมเบราว์เซอร์/ย้ายจอ → dpr เปลี่ยน
 let mq
@@ -82,6 +92,7 @@ onBeforeUnmount(() => mq?.removeEventListener('change', onDpr))
 .dollw { position: relative; display: inline-block; line-height: 0; isolation: isolate; }
 .au-halo, .au-floor, .au-ring, .au-rainbow { z-index: 0; }
 .pt { z-index: 2; }
+.au-off > i { display: none; }
 /* อนุภาคออร่า (utils/dollAura.js) — พิกเซลวาดด้วย box-shadow/gradient ขนาดตาม --px (1 พิกเซลตุ๊กตา)
    22 พ.ย. ยกเครื่อง: ไฮไลต์ขาว (--hi) + เรืองนุ่ม · ดาวสี่แฉก · เปลว 3 สี+ถ่าน · วง 2 ชั้น+ลำแสง · ขอบเรืองคม */
 .pt { position: absolute; width: var(--px); height: var(--px); pointer-events: none; opacity: 0; }

@@ -5,7 +5,7 @@
       <button v-if="view === 'read'" class="hsh-btn" @click="view = 'setup'">{{ auth.userData?.horo ? 'แก้วันเกิด' : 'กรอกวันเกิด' }}</button>
       <button v-else-if="auth.userData?.horo" class="hsh-btn" @click="view = 'read'">‹ กลับไปดูดวง</button>
     </template>
-    <HoroReading v-if="view === 'read'" @setup="view = 'setup'" />
+    <HoroReading v-if="view === 'read'" :reveal="reveal" @setup="view = 'setup'" />
     <HoroSetup v-else @saved="view = 'read'" />
   </BottomSheet>
 </template>
@@ -20,7 +20,7 @@ import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../../firebase/config.js'
 import { birthProfile, HORO_V } from '../../utils/horo.js'
 
-const props = defineProps({ open: Boolean, start: { type: String, default: 'read' } })
+const props = defineProps({ open: Boolean, reveal: Boolean, start: { type: String, default: 'read' } })
 defineEmits(['update:open'])
 const auth = useAuthStore()
 const view = ref(props.start)
