@@ -5,7 +5,7 @@
     <div class="pf-box">
       <!-- Tier 1: hero (residence art = the flex background) -->
       <!-- 🏠 ฉากบ้านที่เจ้าของเลือกโชว์เป็นปก อวาตาร์ยืนในฉาก (20 พ.ย. 2026 · พื้นการ์ดร้านตกแต่งเลิกแล้ว) -->
-      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="pf-scene" :scene="sceneN" :eq="dollEq" :doll-to="isMe ? '/doll' : ''" :label="`อวาตาร์ของ ${view.nickname || ''}`">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="pf-scene" :comp="compOpen && comp ? { ckey: comp.key, star: comp.star } : null" :scene="sceneN" :eq="dollEq" :doll-to="isMe ? '/doll' : ''" :label="`อวาตาร์ของ ${view.nickname || ''}`">
         <SceneCompanion v-if="compOpen && comp" :ckey="comp.key" :star="comp.star" :head-x="headX" :head-y="headY" :k="k" :dx="compDx" />
         <button class="pf-x" aria-label="ปิด" @click="$emit('close')">✕</button>
         <span class="place-tag pf-scene-tag" :style="{ '--tier': sceneTier.frameColor, cursor: 'default' }"><Emoji :char="sceneTier.art" /> {{ sceneTier.tierName }}</span>

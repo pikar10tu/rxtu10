@@ -19,7 +19,7 @@
 
     <template v-if="authStore.isLoggedIn">
       <!-- 🏠 หน้าแรกแบบ B (user เคาะ 20 พ.ย. 2026): ฉากบ้านเต็มกว้าง อวาตาร์ยืนในฉาก · คำทักทายบนแถบฟ้า · แตะอวาตาร์ = ห้องแต่งตัว -->
-      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="home-scene" :scene="homeScene" :eq="homeDoll" doll-to="/doll" label="อวาตาร์ของฉัน" @click="onSceneTap">
+      <ResidenceScene v-slot="{ headX, headY, k, compDx }" class="home-scene" :comp="compOpen && compProps.ckey ? compProps : null" :scene="homeScene" :eq="homeDoll" doll-to="/doll" label="อวาตาร์ของฉัน" @click="onSceneTap">
         <!-- ป้ายทักทาย + วันสอบ (ย้ายจากหัวหน้ามาไว้บนฟ้า) · จิ้มรัวยังได้ความสำเร็จลับเหมือนเดิม -->
         <!-- บับเบิ้ลคำพูด: หางชี้ลงเหนือหัวอวาตาร์ เว้น 24px (ตามจุดยืนของแต่ละฉาก) -->
         <div class="greet-bubble home-greet" :style="{ left: Math.max(8, headX - 27) + 'px', bottom: `calc(100% - ${headY - 24}px)` }">

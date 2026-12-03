@@ -1,4 +1,5 @@
-<!-- 🐾 ตัวคู่หู + ออร่า (canvas) · วาดเฉพาะตอนอยู่ในจอ (IntersectionObserver) · scale = กี่ px ต่อ 1 พิกเซลอวาตาร์ -->
+<!-- 🐾 ตัวคู่หู + ออร่า (canvas) · วาดเฉพาะตอนอยู่ในจอ (IntersectionObserver) · scale = กี่ px ต่อ 1 พิกเซลอวาตาร์
+     layer: all = ครบ · back = แสง/ออร่าหลังตัว (วางใต้อวาตาร์ ไม่ให้แสงย้อมตัวคน) · body = ตัว+ออร่าหน้า -->
 <template><canvas ref="cv" class="cfig" :width="W * K" :height="H * K" :style="{ width: W * scale + 'px', height: H * scale + 'px' }" role="img" :aria-label="c?.name || 'คู่หู'"></canvas></template>
 
 <script setup>
@@ -7,7 +8,7 @@ import { COMPANION } from '../../data/companions.js'
 import { drawAura, auraOf } from '../../utils/companionArt.js'
 import { onTick } from '../../utils/companionTicker.js'
 
-const props = defineProps({ ckey: { type: String, required: true }, star: { type: Number, default: 1 }, face: { type: Number, default: 1 }, scale: { type: Number, default: 1 }, lite: Boolean })
+const props = defineProps({ ckey: { type: String, required: true }, star: { type: Number, default: 1 }, face: { type: Number, default: 1 }, scale: { type: Number, default: 1 }, lite: Boolean, layer: { type: String, default: 'all' } })
 const W = 84, H = 92, K = 3, BASE = 70
 const cv = ref(null)
 const c = computed(() => COMPANION[props.ckey])
@@ -51,7 +52,7 @@ function sprite(star) {
 const HEART = [[0, 0, 2, 2], [3, 0, 2, 2], [0, 1, 5, 2], [1, 3, 3, 1], [2, 4, 1, 1]]
 function draw(t) {
   if (!seen || !c.value || !cv.value) return
-  if (props.lite && t - drawn < 120) return   // ห้องแน่น: วาดช้าลง
+  if (props.lite && t - jump > 1200 && t - drawn < 120) return   // ห้องแน่น: วาดช้าลง
   drawn = t
   if (imgKey !== props.ckey) load()
   if (!img.complete || !img.width) return
@@ -59,7 +60,8 @@ function draw(t) {
   g.setTransform(K, 0, 0, K, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = false
   const star = props.star, q = t - jump, hop = q < 700 ? Math.abs(Math.sin(q / 110)) * 14 * (1 - q / 700) : 0
   const x = W / 2, y = BASE - hop + Math.sin(t / 400) * 2, br = Math.sin(t / 330) * 0.025
-  drawAura(g, c.value, star, x, y, t, 0, props.lite)
+  if (props.layer !== 'body') drawAura(g, c.value, star, x, y, t, 0, props.lite)
+  if (props.layer === 'back') return
   const sp = sprite(star)
   g.save(); g.translate(x, y); g.scale((1 - br) * props.face * c.value.dir, 1 + br)
   g.drawImage(sp.o, -sp.w / 2, -sp.h + sp.pad, sp.w, sp.h)
