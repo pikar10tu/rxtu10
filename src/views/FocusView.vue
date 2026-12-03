@@ -44,8 +44,8 @@
           <span v-else-if="handUp(p)" class="fo-hand" aria-label="ยกมือรอไฮไฟว์"><Emoji char="✋" /></span>
           <span v-if="ringFx.hands[p.uid]" class="fo-rh" :class="ringFx.hands[p.uid].k"><Emoji :char="ringFx.hands[p.uid].c" /></span>
           <span v-for="c in (fcoins[p.uid] || [])" :key="c" class="fo-coin"><Emoji char="🪙" />+{{ (p.house || 1) * FEST_X }}</span>
-          <div class="fo-doll" :style="dollTf(p.uid)"><span v-if="ringFx.daze[p.uid]" class="fo-daze" :style="dazeTf(p.uid)"><Emoji char="💫" /></span><DollFigure :eq="eqOf(p.doll)" :scale="dollScale" :label="p.name" /></div>
-          <RoomCompanion v-if="compOpen && !saver && compOf(p.cp)" :owner="p.name" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="others.length > 14" />
+          <div class="fo-doll" :style="dollTf(p.uid)"><span v-if="ringFx.daze[p.uid]" class="fo-daze" :style="dazeTf(p.uid)"><Emoji char="💫" /></span><DollFigure :eq="eqOf(p.doll)" :max-parts="fxParts(p.uid)" :scale="dollScale" :label="p.name" /></div>
+          <RoomCompanion v-if="compOpen && !saver && compOf(p.cp)" :owner="p.name" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="fxLite(p.uid)" />
         </div>
       </template>
       <div v-if="fm.state.active && !peeking" class="fo-ent fo-av me" :class="[{ walk: me.walking }, ringFx.cls[room.myUid()] && 'rg-' + ringFx.cls[room.myUid()]]" :style="avStyle(room.myUid(), me)">
@@ -265,6 +265,7 @@ import QuizModeCard from '../components/study/QuizModeCard.vue'
 import FocusSceneFx from '../components/focus/FocusSceneFx.vue'
 import RoomCompanion from '../components/companion/RoomCompanion.vue'
 import ParkNpcs from '../components/companion/ParkNpcs.vue'
+import { useRoomFx } from '../composables/useRoomFx.js'
 import { useCompanion } from '../composables/useCompanion.js'
 import { decodeCompanion, starOf } from '../utils/companion.js'
 import RingLayer from '../components/focus/RingLayer.vue'
@@ -545,6 +546,14 @@ const sceneW = ref(480)
 let ro = null
 onMounted(() => { ro = new ResizeObserver(([e]) => { sceneW.value = e.contentRect.width }); if (sceneEl.value) ro.observe(sceneEl.value) })
 onBeforeUnmount(() => ro?.disconnect())
+// 🎛️ งบเอฟเฟกต์: คนในกล้อง ใกล้เราก่อน (ยังไม่เข้าห้อง = ใกล้กลางจอ)
+const { partsOf: fxParts, liteOf: fxLite } = useRoomFx(() => {
+  const g = G.value, c = cam.value, at = fm.state.active && !peeking.value ? me : { x: c.x + g.vw / 2, y: c.y + g.vh / 2 }
+  return others.value.filter(p => pos[p.uid]).map(p => {
+    const o = pos[p.uid]
+    return { uid: p.uid, eq: eqOf(p.doll), comp: !!p.cp, d: Math.hypot(o.x - at.x, o.y - at.y), inView: o.x > c.x - 25 && o.x < c.x + g.vw + 25 && o.y > c.y - 10 && o.y < c.y + g.vh + 50 }
+  })
+})
 const narrow = computed(() => sceneW.value < 440)
 // 🌳 กล้องสวนซูมออก (เห็น 224 แทน 160) ⇒ ย่อตุ๊กตาตามสัดส่วน ให้ขนาดเทียบฉากเท่าห้องเดิม
 const dollScale = computed(() => (narrow.value ? 1 : 1.5))

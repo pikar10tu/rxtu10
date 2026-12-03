@@ -6,8 +6,8 @@
     <template v-else>
       <section v-if="c" class="cp-card">
         <div class="cp-hero">
-          <button type="button" class="cp-pet" aria-label="ลูบคู่หู" @click="stroke"><CompanionFigure ref="fig" :ckey="c.key" :star="star" :scale="2.6" /></button>
-          <div class="cp-info"><b>{{ c.name }}</b><span>{{ c.variant }}</span><span class="cp-star" :aria-label="`${star} ดาว`">{{ '★'.repeat(star) }}{{ '☆'.repeat(3 - star) }}</span><small>แตะตัวน้องเพื่อลูบ</small><button type="button" class="cp-stow" @click="pick(null)">เก็บน้อง</button></div>
+          <CompanionToy ref="fig" class="cp-pet" :ckey="c.key" :star="star" @tap="stroke" @fling="stroke" />
+          <div class="cp-info"><b>{{ c.name }}</b><span>{{ c.variant }}</span><span class="cp-star" :aria-label="`${star} ดาว`">{{ '★'.repeat(star) }}{{ '☆'.repeat(3 - star) }}</span><small>แตะเพื่อลูบ ลากเล่นก็ได้</small><button type="button" class="cp-stow" @click="pick(null)">เก็บน้อง</button></div>
         </div>
         <div class="cp-bar" role="progressbar" :aria-valuenow="o.xp" aria-valuemin="0" :aria-valuemax="XP_3" aria-label="ค่าเติบโต"><i :style="{ width: o.xp / XP_3 * 100 + '%' }"></i></div>
         <p class="cp-sub">{{ maxed ? 'โตเต็มที่แล้ว' : `เติบโต ${o.xp}/${star === 1 ? XP_2 : XP_3} · วันนี้กิน ${fed}/${MEALS} มื้อ` }}</p>
@@ -48,7 +48,7 @@ import { computed, ref, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import BackButton from '../components/shared/BackButton.vue'
 import Emoji from '../components/shared/Emoji.vue'
-import CompanionFigure from '../components/companion/CompanionFigure.vue'
+import CompanionToy from '../components/companion/CompanionToy.vue'
 import { COMPANIONS, COMPANION, COMPANION_FOOD } from '../data/companions.js'
 import { getCrop } from '../data/crops.js'
 import EggReveal from '../components/companion/EggReveal.vue'
@@ -111,8 +111,9 @@ async function pick(key) {
 .cp-top h1 { flex: 1; margin: 0; font-size: 1.2rem; }
 .cp-card { min-width: 0; margin: 0; padding: 14px; border: var(--bw) solid var(--line); border-radius: 16px; background: #fff; box-shadow: var(--pop); display: grid; gap: 10px; }
 .cp-hero { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.cp-pet { flex: none; width: 168px; height: 168px; overflow: hidden; display: flex; justify-content: center; padding: 0; border: 0; background: none; cursor: pointer; }
+.cp-pet { flex: none; width: 168px; height: 168px; }
 .cp-pet :deep(canvas) { margin-top: -54px; }
+.cp-hero { position: relative; z-index: 1; }
 .cp-info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .cp-info b { font-size: 1.15rem; }
 .cp-star { color: #b87f00; letter-spacing: 2px; }
