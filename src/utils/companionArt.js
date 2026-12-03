@@ -8,10 +8,11 @@ const PX={petal:['.11','111','11.'],ember:['.1.','.1.','111','.1.'],feather:['..
 export const auraOf = (p) => { const q = SEC[p.key]; return q ? { k: q[0], c: q[1], x: q[2] } : { k: SP[p.sp][0], c: SP[p.sp][1] } }
 function dot(g,k,x,y,c,a){const m=PX[k];g.globalAlpha=Math.max(0,a);g.fillStyle=c;m.forEach((r,j)=>[...r].forEach((v,i)=>v==='1'&&g.fillRect(x+i-m[0].length/2,y+j-m.length/2,1,1)));g.globalAlpha=1}
 /** front=0 วาดหลังตัว · 1 หน้าตัว · lite = เหลือแสงนิ่ง (ห้องแน่น) */
-export function drawAura(g,p,st,x,y,t,front,lite){const a=auraOf(p),n=p.secret?[0,6,8,11][st]:[0,0,3,7][st],cy=y-12;
- if(!front&&(p.secret||st===3)){const r=p.secret?32:24,q=g.createRadialGradient(x,cy,2,x,cy,r);q.addColorStop(0,a.c[0]+(p.secret?'aa':'66'));q.addColorStop(1,a.c[0]+'00');g.fillStyle=q;g.globalAlpha=.8+Math.sin(t/500)*.2;g.beginPath();g.arc(x,cy,r,0,7);g.fill();g.globalAlpha=1}
- if(lite)return
- if(a.x==='rays'&&!front){g.save();g.translate(x,cy);g.rotate(t/4200);for(let i=0;i<8;i++){g.rotate(Math.PI/4);const q=g.createLinearGradient(0,-8,0,-36);q.addColorStop(0,a.c[i%3]+'99');q.addColorStop(1,a.c[i%3]+'00');g.fillStyle=q;g.beginPath();g.moveTo(-2,-8);g.lineTo(-5,-36);g.lineTo(5,-36);g.lineTo(2,-8);g.fill()}g.restore()}
+export function drawAura(g,p,st,x,y,t,front,lite,part){const a=auraOf(p),n=p.secret?[0,6,8,11][st]:[0,0,3,7][st],cy=y-12;
+ if(part!=='rest'&&part!=='rays'&&!front&&(p.secret||st===3)){const r=p.secret?32:24,q=g.createRadialGradient(x,cy,2,x,cy,r);q.addColorStop(0,a.c[0]+(p.secret?'aa':'66'));q.addColorStop(1,a.c[0]+'00');g.fillStyle=q;g.globalAlpha=.8+Math.sin(t/500)*.2;g.beginPath();g.arc(x,cy,r,0,7);g.fill();g.globalAlpha=1}
+ if(lite||part==='glow')return
+ if(a.x==='rays'&&!front&&part!=='rest'){g.save();g.translate(x,cy);g.rotate(t/4200);for(let i=0;i<8;i++){g.rotate(Math.PI/4);const q=g.createLinearGradient(0,-8,0,-36);q.addColorStop(0,a.c[i%3]+'99');q.addColorStop(1,a.c[i%3]+'00');g.fillStyle=q;g.beginPath();g.moveTo(-2,-8);g.lineTo(-5,-36);g.lineTo(5,-36);g.lineTo(2,-8);g.fill()}g.restore()}
+ if(part==='rays')return
  if(a.x==='ring')for(let i=0;i<28;i++){const w=i/28*6.283+t/1500,z=Math.sin(w);if((z>0)!==!!front)continue;g.globalAlpha=.9;g.fillStyle=a.c[i%3];const b=i%7===0?2:1;g.fillRect(x+Math.cos(w)*24-b/2,cy+z*7+3-b/2,b,b);g.globalAlpha=1}
  if(a.x==='ribbon')for(let i=0;i<46;i++){const w=i/46*9-t/700,z=Math.sin(w);if((z>0)!==!!front)continue;g.globalAlpha=Math.sin(i/46*3.14)*.95;g.fillStyle=a.c[Math.floor(i/6)%3];g.fillRect(x+Math.cos(w)*(21-i*.12),y+3-i*.72,2,1.5);g.globalAlpha=1}
  if(a.x==='orbit')for(let i=0;i<4;i++){const w=i*1.571+t/900,z=Math.sin(w);if((z>0)!==!!front)continue;for(let h=1;h<5;h++){const v=w-h*.13;g.globalAlpha=.5-h*.1;g.fillStyle=a.c[i%3];g.fillRect(x+Math.cos(v)*25-.5,cy+Math.sin(v)*9-.5,1,1)}dot(g,a.k,x+Math.cos(w)*25,cy+z*9,a.c[i%3],1)}

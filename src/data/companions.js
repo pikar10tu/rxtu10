@@ -14,7 +14,7 @@ const title = (s) => s.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join
 const RENAME = { cocoa_bear: 'Cocoa Pup' }   // Kuma เป็นหมา ไม่ใช่หมี (ชื่อไฟล์คงเดิม)
 export const COMPANIONS = SPECIES.flatMap(([id, name, dir, vs], sp) => vs.split(' ').map((v, i) => ({
   key: `${sp}_${i}`, sp, species: id, name, dir, variant: RENAME[v] || title(v), secret: i >= 6, rate: i >= 6 ? 3.5 : 15.5,
-  file: `companions/0${sp + 1}_${id}_0${i + 1}_${v}.png`,
+  file: `companions/0${sp + 1}_${id}_0${i + 1}_${v}.webp`,
 })))
 export const COMPANION = Object.fromEntries(COMPANIONS.map(c => [c.key, c]))
 /** พืชที่ป้อนได้ (โตเร็ว 5–60 นาที) · likes = ชนิดที่ชอบ (ได้แต้ม 2 เท่า) */
