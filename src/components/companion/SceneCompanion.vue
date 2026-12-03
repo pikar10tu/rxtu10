@@ -1,7 +1,7 @@
 <!-- 🐾 คู่หูลอยข้างอวาตาร์ใน ResidenceScene (หน้าแรก/หน้าฉัน/การ์ดโปรไฟล์) · to = แตะแล้วไปไหน ('' = แตะแล้วลูบ กระโดด+ร้อง)
      เก็บน้องไว้ (stowed) = ปุ่ม 🐾 ที่เดิม ให้ยังเข้าหน้าคู่หูได้ -->
 <template>
-  <RouterLink v-if="stowed" :to="to" class="sc-nest" aria-label="คู่หูของฉัน เลือกตัวที่จะพาออกมา" :style="{ left: headX + dx * k + 'px', top: headY + 62 * k + 'px' }" @click.stop><Emoji char="🐾" /> คู่หู</RouterLink>
+  <RouterLink v-if="stowed" :to="to" class="sc-nest" aria-label="คู่หูของฉัน เลือกตัวที่จะพาออกมา" :style="{ left: headX + dx * k + 'px', top: headY + 54 * k + 'px' }" @click.stop><Emoji char="🐾" /> คู่หู</RouterLink>
   <component :is="to ? RouterLink : 'button'" v-else-if="ckey" :to="to || undefined" :type="to ? undefined : 'button'" class="sc" :aria-label="to ? 'คู่หู' : 'ลูบคู่หู'" :style="{ left: headX + dx * k + 'px', top: headY + SCENE_COMP.bottom * k + 'px', '--k': k }" @click.stop="to || pet()">
     <CompanionFigure ref="fig" layer="body" :ckey="ckey" :star="star" :scale="SCENE_COMP.scale * k" />
   </component>
