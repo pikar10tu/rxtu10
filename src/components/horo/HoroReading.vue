@@ -101,7 +101,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import HoroShare from './HoroShare.vue'
 import { useAuthStore } from '../../stores/auth.js'
 import { tarotSrc } from '../../data/tarot.js'
@@ -109,6 +109,7 @@ import { DAY_NAMES } from '../../data/horoHouses.js'
 import { SIGNS, dailyCard, dailyReading, moonSign, noonOf, colorsFor } from '../../utils/horo.js'
 import { dayKey } from '../../utils/dailyChallenge.js'
 
+const props = defineProps({ reveal: Boolean })   // เพิ่งขอพร = เปิดไพ่ให้เอง
 defineEmits(['setup'])
 const auth = useAuthStore()
 const day = dayKey()
@@ -176,6 +177,7 @@ function openCard() {
   opened.value = true
   try { localStorage.setItem(KEY, '1') } catch { /* ไม่เป็นไร */ }
 }
+onMounted(() => { if (props.reveal && !opened.value) setTimeout(() => { if (!opened.value) openCard() }, 700) })
 </script>
 
 <style scoped>

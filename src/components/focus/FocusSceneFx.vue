@@ -196,7 +196,7 @@ const R = (a, b) => a + Math.random() * (b - a)
 const walker = (name, y, dur) => {
   if (name === 'cat') name = 'cat_walk_' + COATS[Math.floor(Math.random() * 4)]   // เดินผ่านพื้นจากซ้ายไปขวาหรือกลับกัน
   // 🐈 แมวเดินผ่านร้องเมี๊ยวกลางทาง (สุ่ม 60% · เฉพาะตอนเรานั่งอยู่ในห้อง เหมือนเสียงกริ่ง)
-  if (name.startsWith('cat_walk') && Math.random() < 0.6) setTimeout(() => { if (props.me && !document.hidden) chime('meow') }, (dur * (0.3 + Math.random() * 0.4)) * 1000)
+  if (name.startsWith('cat_walk') && Math.random() < 0.6) setTimeout(() => { if (props.me && !document.hidden) chime('catwalk') }, (dur * (0.3 + Math.random() * 0.4)) * 1000)
   const ltr = Math.random() < 0.5
   add('walk' + (ltr ? '' : ' rtl'), name, { ...(name.startsWith('cat') ? { width: (15 * CAT_K / 160 * 100) + '%' } : {}), '--x0': ltr ? '-10%' : '105%', '--x1': ltr ? '105%' : '-10%', '--y': y + '%', zIndex: Math.round(y * 10) }, dur)
 }

@@ -8,7 +8,7 @@
     <header class="fo-head">
       <BackButton aria-label="ย้อนกลับ" @click="$router.back()" />
       <div class="fo-title"><b><Emoji char="🎯" /> Co-working space</b><small>ห้องอ่านหนังสือกับเพื่อน</small></div>
-      <button type="button" class="fo-fb" @click="fbOpen = true"><Emoji char="🐞" /> แจ้งบัค<span class="fo-fb-x">/ข้อเสนอแนะ</span></button>
+      <button type="button" class="fo-gear" aria-label="ตั้งค่า Co-work" @click="setOpen = true"><Emoji char="⚙️" /></button>
     </header>
 
 
@@ -18,6 +18,10 @@
       <div class="fo-world" :style="worldStyle">
       <img class="fo-bg" :src="bgOf(viewZone)" alt="" draggable="false">
       <div class="fo-tint"></div>
+      <template v-if="viewZone === 'forest'">
+        <div class="fo-fount" :style="{ left: '42.5%', top: '42%', width: '15%' }"><ParkFountain part="base" :night="tod === 'night'" /></div>
+        <ParkLights v-if="tod === 'night' || tod === 'dusk'" layer="floor" :tod="tod" />
+      </template>
       <!-- 📅 ปฏิทินฉีกนับวันสอบ CC2 (เฉพาะห้องสมุด) — เข้าห้องแล้วหน้าเมื่อวานฉีกปลิวออก -->
       <div v-if="viewZone === 'lib'" class="fo-cal" :aria-label="`อีก ${daysLeft} วันสอบ CC2`" role="img">
         <span class="fo-cal-pg"><b>{{ daysLeft }}</b><small>วัน</small></span>
@@ -31,8 +35,9 @@
       <!-- 🌳 ต้นไม้/เสาไฟ/ยอดน้ำพุ: คนเดินหลังแล้วโดนบัง · มีคนอยู่หลัง = โปร่ง · fo-tint ในตัว = สีตามเวลาเท่าภาพพื้น -->
       <template v-if="viewZone === 'forest'">
         <div v-for="(t, i) in PARK_PROPS" :key="'pk' + i" class="fo-ent fo-prop" :class="{ see: propSee[i] }" :style="[entStyle(t.x, t.y, t.base), { width: t.w / G.w * 100 + '%' }]" aria-hidden="true">
-          <img :src="ART[t.art]" alt="" draggable="false">
-          <div class="fo-tint" :style="{ maskImage: `url(${ART[t.art]})`, webkitMaskImage: `url(${ART[t.art]})` }"></div>
+          <ParkFountain v-if="t.art === 'fountain'" part="top" :night="tod === 'night'" />
+          <img v-else :src="ART[t.art]" alt="" draggable="false">
+          <div v-if="t.art !== 'fountain' && t.art !== 'park_lamp'" class="fo-tint" :style="{ maskImage: `url(${ART[t.art]})`, webkitMaskImage: `url(${ART[t.art]})` }"></div>
         </div>
       </template>
       <template v-for="p in others" :key="p.uid">
@@ -45,7 +50,7 @@
           <span v-if="ringFx.hands[p.uid]" class="fo-rh" :class="ringFx.hands[p.uid].k"><Emoji :char="ringFx.hands[p.uid].c" /></span>
           <span v-for="c in (fcoins[p.uid] || [])" :key="c" class="fo-coin"><Emoji char="🪙" />+{{ (p.house || 1) * FEST_X }}</span>
           <div class="fo-doll" :style="dollTf(p.uid)"><span v-if="ringFx.daze[p.uid]" class="fo-daze" :style="dazeTf(p.uid)"><Emoji char="💫" /></span><DollFigure :eq="eqOf(p.doll)" :max-parts="fxParts(p.uid)" :scale="dollScale" :label="p.name" /></div>
-          <RoomCompanion v-if="compOpen && !saver && compOf(p.cp)" :owner="p.name" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="fxLite(p.uid)" />
+          <RoomCompanion v-if="compOpen && focusPrefs.friendComp && !saver && compOf(p.cp)" :owner="p.name" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="fxLite(p.uid)" />
         </div>
       </template>
       <div v-if="fm.state.active && !peeking" class="fo-ent fo-av me" :class="[{ walk: me.walking }, ringFx.cls[room.myUid()] && 'rg-' + ringFx.cls[room.myUid()]]" :style="avStyle(room.myUid(), me)">
@@ -65,10 +70,7 @@
       <div v-if="nearFountain" class="fo-ent fo-wish-at" :style="entStyle(G.fountain[0], G.fountain[1] + (compOpen && npcScene('goddess') ? 62 : -26), 9999)">
         <button type="button" class="fo-wish" :class="{ done: wished }" :aria-label="wished ? 'ดูดวงวันนี้' : 'ขอพรที่น้ำพุ'" @click.stop="onWish"><Emoji :char="wished ? '🔮' : '⛲'" /></button>
       </div>
-      <div v-if="wishFx" class="fo-ent fo-wish-fx" :style="entStyle(G.fountain[0], G.fountain[1] - 6, 9999)" aria-hidden="true">
-        <span v-for="n in 8" :key="n" class="sp" :style="{ '--a': n * 45 + 'deg' }"><Emoji char="✨" /></span>
-        <b class="gain"><Emoji char="🪙" /> +{{ wishFx.gain.toLocaleString() }}</b>
-      </div>
+      <ParkLights v-if="viewZone === 'forest' && (tod === 'night' || tod === 'dusk')" layer="air" :tod="tod" />
       <span v-for="t in taps" :key="t.id" class="fo-tap" :style="{ left: t.x / G.w * 100 + '%', top: t.y / G.h * 100 + '%' }"></span>
       </div>
       <button v-if="G.zooms" type="button" class="fo-zoom" :aria-label="zoomIdx ? 'ซูมออก' : 'ซูมเข้า'" @click.stop="toggleZoom"><Emoji char="🔍" /><b>{{ zoomIdx ? '−' : '+' }}</b></button>
@@ -178,7 +180,10 @@
       </div>
     </Teleport>
 
-    <HoroSheet v-model:open="horoOpen" />
+    <HoroSheet v-model:open="horoOpen" :reveal="wished" />
+    <FocusSettings v-model:open="setOpen" :companion="compOpen" @feedback="setOpen = false; fbOpen = true" />
+    <VnDialog v-if="wishAsk" :npc="NPCS.goddess" :lines="WISH_LINES" :ask="WISH_ASK" :busy="wishBusy" @pick="onWishPick" />
+    <WishCeremony v-if="wishFx" :gain="wishFx.gain" @done="onWishDone" />
   <FeedbackModal v-model="fbOpen" source="focus" placeholder="เจอบั๊กหรืออยากให้ห้องโฟกัสมีอะไรเพิ่ม เล่าได้เลย…" />
 
     <BottomSheet :open="why" icon="🌧️" title="เสียงพื้นหลังช่วยอะไร" @update:open="why = $event">
@@ -284,6 +289,13 @@ import { COUNTERS, geoOf, seatSpot, freeSeatOf, standOf, PARK_PROPS, hiddenBehin
 import { PLE_CC_DATE } from '../firebase/config.js'
 import { dayKey } from '../utils/dailyChallenge.js'
 import { increment } from 'firebase/firestore'
+import ParkFountain from '../components/focus/ParkFountain.vue'
+import ParkLights from '../components/focus/ParkLights.vue'
+import WishCeremony from '../components/focus/WishCeremony.vue'
+import FocusSettings from '../components/focus/FocusSettings.vue'
+import VnDialog from '../components/companion/VnDialog.vue'
+import { NPCS, WISH_LINES, WISH_ASK } from '../data/parkQuests.js'
+import { focusPrefs } from '../utils/focusPrefs.js'
 import HoroSheet from '../components/horo/HoroSheet.vue'
 import { wishedToday, rollWish, wishPatch, WISH_COST } from '../utils/fountainWish.js'
 import { useFocusMode, STATUS_LABEL, fmtClock, COIN_CAP_SECS } from '../composables/useFocusMode.js'
@@ -390,23 +402,26 @@ const nearFountain = computed(() => {
   if (!g.fountain || !fm.state.active || peeking.value || me.walking) return false
   return Math.hypot(me.x - g.fountain[0], (me.y - g.fountain[1]) * 1.4) < g.wishR
 })
-let wishBusy = false
-async function onWish() {
+const wishAsk = ref(false), wishBusy = ref(false)
+function onWish() {
   if (wished.value) { horoOpen.value = true; return }
-  if (wishBusy) return
+  if (wishAsk.value || wishFx.value) return
   if ((auth.userData?.coins || 0) < WISH_COST) { toast('ต้องมีอย่างน้อย 1 เหรียญถึงจะขอพรได้', 'info'); return }
-  if (!await confirm('⛲ ขอพรที่น้ำพุ\nใช้ 🪙 1 เหรียญ (วันละครั้ง)')) return
-  wishBusy = true
+  wishAsk.value = true
+}
+function onWishDone() { wishFx.value = null; horoOpen.value = true }
+async function onWishPick(k) {
+  if (k !== 'wish') { wishAsk.value = false; return }
+  if (wishBusy.value) return
+  wishBusy.value = true
   try {
     const day = dayKey()
     if (wishedToday(auth.userData, day)) { horoOpen.value = true; return }   // กดซ้อนจากอีกเครื่อง/อีกแท็บ
     const gain = rollWish()
     const ok = await auth.patchUser(wishPatch(auth.userData, day, gain), { wishDay: day, wishCoins: gain, coins: increment(gain - WISH_COST) })
     if (!ok) { toast('ขอพรไม่สำเร็จ ลองใหม่อีกครั้งนะ', 'error'); return }
-    chime('door')
     wishFx.value = { gain }
-    setTimeout(() => { wishFx.value = null; horoOpen.value = true }, 1400)
-  } finally { wishBusy = false }
+  } finally { wishBusy.value = false; wishAsk.value = false }
 }
 function toggleZoom() { zoomIdx.value = 1 - zoomIdx.value; try { localStorage.setItem(ZOOM_KEY, String(zoomIdx.value)) } catch { /* private mode */ } }
 const G = computed(() => {
@@ -755,7 +770,7 @@ const holding = ref(false)
 let holdT = 0, wake = null
 async function lockOn() { try { wake = await navigator.wakeLock?.request('screen') } catch { wake = null } }
 function onVis() { if (saver.value && !document.hidden) lockOn() }   // กลับจากปัดจอ wake lock หลุด → ขอใหม่
-function startSaver() { saver.value = true; setQuiet(true); fm.setSaver(true); lockOn(); document.addEventListener('visibilitychange', onVis) }
+function startSaver() { saver.value = true; setQuiet(focusPrefs.quiet); fm.setSaver(true); lockOn(); document.addEventListener('visibilitychange', onVis) }
 function stopSaver() {
   saver.value = false; setQuiet(false); holding.value = false; clearTimeout(holdT); fm.setSaver(false)
   wake?.release?.().catch(() => {}); wake = null; document.removeEventListener('visibilitychange', onVis)
@@ -763,6 +778,7 @@ function stopSaver() {
 function holdStart() { holding.value = true; clearTimeout(holdT); holdT = setTimeout(stopSaver, 1500) }
 function holdEnd() { holding.value = false; clearTimeout(holdT) }
 
+const setOpen = ref(false)   // ⚙️ ตั้งค่า Co-work
 const fbOpen = ref(false)   // 🐞 แจ้งบัค (3 ธ.ค. หายไป ปุ่มเลยกดไม่ติด)
 const quizOpen = ref(false)
 const listOpen = ref(false)
@@ -849,7 +865,6 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-title { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
 .fo-title b { font-size: 1.05rem; }
 .fo-title small, .fo-muted { font-size: .75rem; color: var(--muted); }
-.fo-fb { font-family: inherit; font-size: .72rem; font-weight: 700; background: #fde2ec; color: #b4235a; border: 0; border-radius: 99px; padding: 4px 10px; cursor: pointer; white-space: nowrap; }
 .fo-zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .fo-zones button, .fo-btn { font-family: inherit; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 12px; padding: 8px 10px; font-size: .85rem; font-weight: 600; cursor: pointer; text-align: center; }
 .fo-zones button[aria-pressed="true"], .fo-btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -905,6 +920,9 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .tod-morning .fo-tint { background: rgba(255, 200, 210, .2); }
 .tod-dusk .fo-tint { background: rgba(255, 150, 80, .3); }
 .tod-night .fo-tint { background: rgba(40, 50, 120, .55); }
+.tod-night.z-forest .fo-tint { background: rgba(52, 62, 140, .44); }
+.fo-fount { position: absolute; pointer-events: none; }
+.fo-gear { flex: none; width: 42px; height: 42px; border: var(--bw) solid var(--line); border-radius: 50%; background: #fff; box-shadow: var(--pop); font-size: 1.2rem; line-height: 1; cursor: pointer; display: grid; place-items: center; }
 .tod-night.z-lib .fo-tint, .tod-night.z-cafe .fo-tint { background: rgba(60, 60, 130, .34); }
 .tod-night.z-lib .fo-desk img, .tod-night.z-cafe .fo-desk img { filter: brightness(.82) saturate(.9); }
 .tod-dusk .fo-desk img { filter: sepia(.35) brightness(.9); }
@@ -942,11 +960,6 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-wish { pointer-events: auto; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; box-shadow: var(--pop); font-size: 1.05rem; line-height: 1; cursor: pointer; display: grid; place-items: center; animation: fo-wish-bob 1.4s ease-in-out infinite; }
 .fo-wish.done { background: #f3ecff; }
 @keyframes fo-wish-bob { 50% { transform: translateY(-4px); } }
-.fo-wish-fx { width: 0; height: 0; }
-.fo-wish-fx .sp { position: absolute; left: 0; top: 0; font-size: .9rem; animation: fo-wish-sp 1.2s ease-out forwards; transform: rotate(var(--a)) translateY(0); }
-@keyframes fo-wish-sp { 0% { opacity: 0; transform: rotate(var(--a)) translateY(0) scale(.4); } 25% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateY(-46px) scale(1.1); } }
-.fo-wish-fx .gain { position: absolute; left: 0; top: -10px; transform: translateX(-50%); white-space: nowrap; font-size: .95rem; font-weight: 800; color: #fff; text-shadow: 0 1px 0 #8a5a00, 0 0 6px rgba(255,200,60,.9); animation: fo-wish-up 1.4s ease-out forwards; }
-@keyframes fo-wish-up { 0% { opacity: 0; transform: translate(-50%, 6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -38px); } }
 .fo-zoom { position: absolute; top: 6px; right: 6px; z-index: 1600; display: inline-flex; align-items: center; gap: 1px; height: 32px; padding: 0 9px; border: 0; border-radius: 999px; background: rgba(15,23,42,.45); color: #fff; font: inherit; font-size: .95rem; cursor: pointer; }
 .fo-zoom b { font-size: .95rem; line-height: 1; }
 .fo-world { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 0; transition: transform .18s linear; }
@@ -1027,7 +1040,6 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-hf-n.on { background: var(--accent); }
 .fo-hf-n.on :deep(*) { animation: fo-wave 1s ease-in-out infinite; transform-origin: bottom center; }
 @media (max-width: 440px) {
-  .fo-fb-x { display: none; }
   .fo-title b { font-size: .95rem; }
   .fo-zsw span { font-size: .78rem; padding: 2px 10px !important; }
   .fo-zsw button { width: 26px; height: 26px; font-size: .95rem; }
