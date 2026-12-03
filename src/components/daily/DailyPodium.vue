@@ -6,11 +6,14 @@
     <div ref="box" class="dp-scene">
       <div class="dp-in" :style="{ width: 180 * S + 'px', height: 110 * S + 'px', transform: `scale(${k})` }">
         <img class="dp-img" :src="img" alt="แท่นอันดับ" width="180" height="110" draggable="false" />
+        <template v-if="compOpen">
+          <span v-for="p in withComp" :key="'b' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure layer="back" :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
+        </template>
         <span v-for="p in placed" :key="p.uid" class="dp-doll" :style="p.pos">
           <DollFigure :eq="p.eq" :scale="S" :label="`อวาตาร์ของ ${p.name}`" />
         </span>
         <template v-if="compOpen">
-          <span v-for="p in withComp" :key="'c' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
+          <span v-for="p in withComp" :key="'c' + p.uid" class="dp-comp" :style="p.cpos"><CompanionFigure layer="body" :ckey="p.comp.key" :star="p.comp.star" :scale="CS" /></span>
         </template>
       </div>
     </div>

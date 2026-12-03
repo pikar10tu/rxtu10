@@ -45,7 +45,7 @@
           <span v-if="ringFx.hands[p.uid]" class="fo-rh" :class="ringFx.hands[p.uid].k"><Emoji :char="ringFx.hands[p.uid].c" /></span>
           <span v-for="c in (fcoins[p.uid] || [])" :key="c" class="fo-coin"><Emoji char="🪙" />+{{ (p.house || 1) * FEST_X }}</span>
           <div class="fo-doll" :style="dollTf(p.uid)"><span v-if="ringFx.daze[p.uid]" class="fo-daze" :style="dazeTf(p.uid)"><Emoji char="💫" /></span><DollFigure :eq="eqOf(p.doll)" :scale="dollScale" :label="p.name" /></div>
-          <RoomCompanion v-if="compOpen && !saver && compOf(p.cp)" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="others.length > 14" />
+          <RoomCompanion v-if="compOpen && !saver && compOf(p.cp)" :owner="p.name" :ckey="compOf(p.cp).key" :star="compOf(p.cp).star" :x="pos[p.uid].x" :walking="pos[p.uid].walking" :scale="dollScale" :lite="others.length > 14" />
         </div>
       </template>
       <div v-if="fm.state.active && !peeking" class="fo-ent fo-av me" :class="[{ walk: me.walking }, ringFx.cls[room.myUid()] && 'rg-' + ringFx.cls[room.myUid()]]" :style="avStyle(room.myUid(), me)">
@@ -55,7 +55,7 @@
         <span v-if="ringFx.hands[room.myUid()]" class="fo-rh" :class="ringFx.hands[room.myUid()].k"><Emoji :char="ringFx.hands[room.myUid()].c" /></span>
         <span v-for="c in coins" :key="c.id" class="fo-coin"><Emoji char="🪙" />+{{ c.v }}</span>
         <div class="fo-doll" :style="dollTf(room.myUid())"><span v-if="ringFx.daze[room.myUid()]" class="fo-daze" :style="dazeTf(room.myUid())"><Emoji char="💫" /></span><DollFigure :eq="myEq" :scale="dollScale" label="อวาตาร์ของฉัน" /></div>
-        <RoomCompanion v-if="compOpen && !saver && comp.active" mine :ckey="comp.active" :star="starOf(comp.owned[comp.active].xp)" :x="me.x" :walking="me.walking" :scale="dollScale" />
+        <RoomCompanion v-if="compOpen && !saver && comp.active" :ckey="comp.active" :star="starOf(comp.owned[comp.active].xp)" :x="me.x" :walking="me.walking" :scale="dollScale" />
       </div>
       <ParkNpcs v-if="compOpen && viewZone === 'forest'" :ent="entStyle" :me="fm.state.active && !peeking ? me : null" :scale="dollScale" />
       <div v-for="c in claps" :key="c.id" class="fo-ent fo-clap" :style="entStyle(c.x, c.y, 999)" aria-hidden="true">
@@ -953,7 +953,7 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-av.away { opacity: .5; }
 .fo-av.walk .fo-doll { animation: fo-step .25s steps(2) infinite; }
 @keyframes fo-step { 50% { transform: translateY(-2px); } }
-.fo-label { position: absolute; bottom: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-bottom: -10px; }
+.fo-label { position: absolute; bottom: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; margin-bottom: -10px; z-index: 3; }
 .fo-nm, .fo-st { font-size: .7rem; line-height: 1.25; border-radius: 6px; padding: 0 5px; white-space: nowrap; }
 .fo-nm { background: rgba(255,255,255,.92); color: #1e293b; }
 .me .fo-nm { background: var(--primary); color: #fff; }
@@ -963,10 +963,10 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-typing i:nth-child(2) { animation-delay: .15s; } .fo-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes fo-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-3px); opacity: 1; } }
 .fo-typing-line { font-size: .72rem; color: var(--muted, #64748b); padding: 2px 4px; font-style: italic; }
-.fo-bubble { position: absolute; bottom: 100%; margin-bottom: 26px; width: max-content; max-width: 150px; background: #fff; color: #1e293b; border: 1px solid var(--border); border-radius: 10px; padding: 3px 8px; font-size: .75rem; text-align: center; box-shadow: var(--shadow-md); z-index: 2; }
+.fo-bubble { position: absolute; bottom: 100%; margin-bottom: 26px; z-index: 4; width: max-content; max-width: 150px; background: #fff; color: #1e293b; border: 1px solid var(--border); border-radius: 10px; padding: 3px 8px; font-size: .75rem; text-align: center; box-shadow: var(--shadow-md); z-index: 2; }
 .fo-bubble::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #fff; }
 .fo-coin :deep(img), .fo-coin :deep(.emoji) { width: 1.05em; height: 1.05em; vertical-align: -.15em; margin-right: 1px; }
-.fo-coin { white-space: nowrap; position: absolute; bottom: 100%; margin-bottom: 22px; font-weight: 800; font-size: .8rem; color: #b45309; text-shadow: 0 1px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; animation: fo-rise 1.6s ease-out forwards; }
+.fo-coin { white-space: nowrap; position: absolute; bottom: 100%; margin-bottom: 22px; z-index: 3; font-weight: 800; font-size: .8rem; color: #b45309; text-shadow: 0 1px 0 #fff, 0 -1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; animation: fo-rise 1.6s ease-out forwards; }
 @keyframes fo-rise { 0% { transform: translateY(0); opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-26px); opacity: 0; } }
 .fo-tap { position: absolute; width: 16px; height: 7px; border: 2px solid #fff; border-radius: 50%; transform: translate(-50%, -50%); animation: fo-tap .6s ease-out forwards; pointer-events: none; z-index: 1; }
 @keyframes fo-tap { to { transform: translate(-50%, -50%) scale(2); opacity: 0; } }
@@ -979,7 +979,7 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-hf-btn.on :deep(*), .fo-hand { animation: fo-wave 1s ease-in-out infinite; transform-origin: bottom center; }
 .fo-hand-go { pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; border: 0; padding: 2px 8px 2px 4px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.2); font: inherit; font-size: .9rem; z-index: 5; }
 .fo-hand-go span { font-size: .7rem; font-weight: 800; color: #b45309; }
-.fo-hand { position: absolute; bottom: 100%; right: -6px; margin-bottom: 4px; font-size: 1.1rem; }
+.fo-hand { position: absolute; bottom: 100%; right: -6px; margin-bottom: 4px; font-size: 1.1rem; z-index: 4; }
 @keyframes fo-wave { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
 .fo-clap { pointer-events: none; display: flex; flex-direction: row; align-items: center; transform: translate(-50%, -50%); }
 .fo-clap .l, .fo-clap .r { font-size: 1.4rem; display: inline-block; }

@@ -8,6 +8,8 @@
     <div class="rs-in" :style="{ width: 180 * S + 'px', height: 100 * S + 'px', transform: `scale(${k})` }">
       <img class="rs-img" :src="src" :alt="tier.tierName" width="180" height="100" draggable="false" />
       <canvas ref="fx" class="rs-fx" width="180" height="100" aria-hidden="true"></canvas>
+      <!-- 🐾 แสงหลังคู่หูอยู่ใต้อวาตาร์ · ตัวน้องอยู่ใน slot (SceneCompanion) -->
+      <span v-if="comp" class="rs-comp" :style="compPos"><CompanionFigure layer="back" :ckey="comp.ckey" :star="comp.star" :scale="S" /></span>
       <component :is="dollTo ? RouterLink : 'span'" v-if="eq" :to="dollTo || undefined" class="rs-doll" :style="dollPos" :aria-label="dollTo ? 'ห้องแต่งตัว' : undefined">
         <DollFigure :eq="eq" :scale="S" :aura="aura" :label="label" />
       </component>
@@ -21,6 +23,7 @@
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink } from 'vue-router'
 import DollFigure from '../doll/DollFigure.vue'
+import CompanionFigure from '../companion/CompanionFigure.vue'
 import { getTier, clampLevel } from '../../data/residence.js'
 import { sceneFx } from '../../utils/residenceFx.js'
 import { prefersReducedMotion } from '../../utils/motionPref.js'
@@ -32,6 +35,7 @@ const props = defineProps({
   dollTo: { type: String, default: '' },      // แตะอวาตาร์แล้วไปไหน ('' = แตะไม่ได้)
   aura: { type: Boolean, default: true },
   fx: { type: Boolean, default: true },
+  comp: { type: Object, default: null },      // คู่หู { ckey, star }
 })
 const S = 2
 const IMGS = import.meta.glob('../../assets/residence/res-*.webp', { eager: true, import: 'default' })
@@ -59,6 +63,11 @@ const head = computed(() => {
 })
 // 🐾 ระยะคู่หูจากกลางตัว (ลบ = ฝั่งซ้าย) — ฉากที่ลานแคบ อยู่ขวาแล้วหลุดพื้น
 const COMP_DX = { 20: -58 }   // น้องกว้างสุด ~31 หน่วย (★★★) ต้องไม่โดนขอบซ้ายตัด
+// พิกัดเดียวกับ SceneCompanion (กลางตัว +dx · ก้น canvas +108 จากยอดหัว · canvas 84×92)
+const compPos = computed(() => {
+  const [x, y] = FEET[n.value] || [40, 88]
+  return { left: x * S + (COMP_DX[n.value] || 62) - 42 * S + 'px', top: (y - 42) * S + 108 - 92 * S + 'px' }
+})
 const dollPos = computed(() => {
   const [x, y] = FEET[n.value] || [40, 88]
   return { left: (x - 30) * S + 'px', top: (y - 52) * S + 'px' }
@@ -105,6 +114,7 @@ watch(() => [n.value, props.fx], start)
 .rs-img, .rs-fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .rs-img { user-select: none; }
 .rs-fx { pointer-events: none; }
+.rs-comp { position: absolute; line-height: 0; pointer-events: none; }
 .rs-doll { position: absolute; line-height: 0; text-decoration: none; }
 a.rs-doll:active { transform: scale(.96); transform-origin: bottom center; }
 </style>
