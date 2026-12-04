@@ -387,6 +387,11 @@ function openProfile(uid) {
 .ar-find.ar-train { background: linear-gradient(160deg, #f0fdf4, #dcfce7); border-color: #86efac; }
 .ar-tut { margin: 10px auto 0; max-width: 340px; background: #fff; color: #1e293b; border-radius: 14px; padding: 12px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
 .ar-tut-guide { font-size: .84rem; line-height: 1.5; }
+/* 4 ธ.ค.: ตัวหนังสือขาวบนพื้นขาว (สีจากธีม/ปุ่มทับ) — ล็อกสีทุกชิ้นในการ์ด */
+.ar-tut, .ar-tut .ar-tut-guide, .ar-tut .ar-tut-pick, .ar-tut .ar-tut-pick b { color: #1e293b !important; }
+.ar-tut .ar-tut-pick small, .ar-tut .ar-tut-note { color: #64748b !important; }
+.ar-tut .ar-tut-h { color: #7c3aed !important; }
+.ar-tut .ar-tut-done { color: #15803d !important; }
 .ar-tut-h { font-weight: 800; font-size: .86rem; color: #7c3aed; }
 .ar-tut-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ar-tut-pick { font: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid #e9d5ff; border-radius: 12px; background: linear-gradient(160deg, #fff, #faf5ff); color: #1e293b; cursor: pointer; }
