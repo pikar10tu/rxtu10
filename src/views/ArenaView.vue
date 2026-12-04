@@ -62,7 +62,18 @@
         <span class="ar-find-main"><Emoji char="🐣" /> ซ้อมกับหุ่น {{ tutorialNo }}/{{ TUT_FIGHTS }}</span>
         <span class="ar-find-sub">ซ้อมครบ {{ TUT_FIGHTS }} ครั้ง รับเพ็ทตำนานฟรีทุกครั้ง แล้วปลดล็อกการหาคู่</span>
       </button>
-      <button v-else class="ar-find" :disabled="!canFight || busy || attacksLeft <= 0" @click="pickFight = true; pickOpen = true">
+      <!-- 🐣 ปิดจอไฟต์ซ้อมก่อนเลือกตำนาน → การ์ดค้างรอที่นี่ (4 ธ.ค. เพื่อนไม่เห็นปุ่มเลือกบนจอผล ค้าง 3/5) -->
+      <div v-if="tutorial && pendingTut" class="ar-tut ar-tut-pending">
+        <div class="ar-tut-h">ซ้อมตา {{ pendingTut.no }}/{{ pendingTut.of }} จบแล้ว · เลือกรับเพ็ทตำนานฟรี 1 ตัว</div>
+        <div class="ar-tut-picks">
+          <button v-for="p in pendingTut.picks" :key="p.id" class="ar-tut-pick" :disabled="tutBusy" @click="onClaimTut(p.id, pendingTut)">
+            <span class="ar-tut-emo"><Emoji :char="p.emoji" /></span>
+            <b>{{ p.name }}</b>
+            <small>{{ ELEM_LABEL[p.element] }}</small>
+          </button>
+        </div>
+      </div>
+      <button v-else-if="!tutorial" class="ar-find" :disabled="!canFight || busy || attacksLeft <= 0" @click="pickFight = true; pickOpen = true">
         <span class="ar-find-main"><Emoji char="⚔️" /> หาคู่ต่อสู้</span>
         <span class="ar-find-sub">{{ findSub }}</span>
       </button>
@@ -92,7 +103,7 @@
 
     <TeamPicker v-model:open="pickOpen" context="สนามประลอง · ทีมนี้ใช้ทั้งบุกและตั้งรับ" :done-label="pickFight ? '⚔️ หาคู่ต่อสู้' : 'เสร็จ'" @done="onPickDone" @update:open="v => { if (!v) pickFight = false }" />
     <ArenaSheet v-model:open="arenaOpen" />
-    <BattleReplay :data="replay" theme="arena" @close="replay = null">
+    <BattleReplay :data="replay" theme="arena" @close="onReplayClose">
       <!-- 💊 ยาแก้แพ้: แพ้แล้วกดใช้ได้เฉพาะบนจอนี้ -->
       <template #result-extra>
         <!-- 🐣 ไฟต์ซ้อม: ไกด์ + เลือกตำนาน 1 ใน 3 · ไม่กดรับ = ตานี้ไม่นับ -->
@@ -107,7 +118,7 @@
                 <small>{{ ELEM_LABEL[p.element] }}</small>
               </button>
             </div>
-            <div class="ar-tut-note">ต้องกดรับก่อนปิด ไม่งั้นตานี้ไม่นับ · ได้ตัวซ้ำเอาไว้อัพขั้น</div>
+            <div class="ar-tut-note">ได้ตัวซ้ำเอาไว้อัพขั้น · ปิดไปก่อนก็มาเลือกต่อที่หน้าสนามได้</div>
           </template>
           <div v-else class="ar-tut-done">
             <Emoji char="🎉" /> ได้รับ {{ replay.tutorial.claimed.name }}{{ replay.tutorial.claimed.isNew ? '' : ' (ตัวซ้ำ เก็บไว้อัพขั้น)' }} แล้ว
@@ -167,19 +178,26 @@ const { rating, wins, losses, attacksLeft, energy, energyMax, myTeam, mySupport,
 // 🐣 ไฟต์ซ้อม (utils/pvpTutorial.js) — ไม่มีรูเล็ต ไม่ใช้พลังงาน
 const ELEM_LABEL = { fist: '✊ จู่โจม', scissors: '✌️ สมดุล', paper: '✋ พิทักษ์' }
 const tutBusy = ref(false)
+const pendingTut = ref(null)   // ไฟต์ซ้อมที่ปิดจอไปก่อนกดรับ
+function onReplayClose() {
+  const t = replay.value?.tutorial
+  if (t && !t.claimed) pendingTut.value = t
+  replay.value = null
+}
 function onTrain() {
   if (busy.value) return
   const r = trainFight()
+  if (r) pendingTut.value = null
   if (r) replay.value = { ...r, sides: { top: { name: 'หุ่นซ้อม', rating: null }, bot: { name: 'คุณ', rating: null } }, arenas: { top: null, bot: rosterArena(authStore.userData) } }
 }
-async function onClaimTut(id) {
-  const r = replay.value
-  if (!r?.tutorial || r.tutorial.claimed || tutBusy.value) return
+async function onClaimTut(id, from) {
+  const t = from || replay.value?.tutorial
+  if (!t || t.claimed || tutBusy.value) return
   tutBusy.value = true
   try {
     const got = await claimTutorial(id)
     // ⚠️ แก้บนก้อนเดิม (BattleReplay watch(props.data) — ก้อนใหม่ = เล่นไฟต์ซ้ำ · บั๊ก 2 ต.ค.)
-    if (got) r.tutorial.claimed = got
+    if (got) { t.claimed = got; if (pendingTut.value === t) pendingTut.value = null }
   } finally { tutBusy.value = false }
 }
 
@@ -378,6 +396,7 @@ function openProfile(uid) {
 .ar-tut-emo { font-size: 1.8rem; line-height: 1.1; }
 .ar-tut-note { font-size: .7rem; color: #64748b; }
 .ar-tut-done { font-weight: 700; font-size: .84rem; color: #15803d; }
+.ar-tut-pending { max-width: none; margin: 10px 0 0; border: 2px solid #c4b5fd; box-shadow: 0 4px 14px rgba(124,58,237,.15); }
 .ar-al { display: flex; align-items: center; gap: 10px; margin: 10px auto 0; max-width: 320px; background: #fff; color: #1e293b; border-radius: 14px; padding: 10px 12px; text-align: left; }
 .ar-al-ico { font-size: 1.8rem; line-height: 1; }
 .ar-al-t { flex: 1; min-width: 0; font-size: .8rem; }
