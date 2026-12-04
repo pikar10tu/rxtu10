@@ -60,7 +60,7 @@
         </div>
         <div class="pt-grid">
           <div v-for="p in locked" :key="p.id" class="pt-cell soon">
-            <span class="pt-cell-emoji shade"><Emoji :char="p.emoji" /></span>
+            <span class="pt-cell-emoji shade"><Silhouette v-if="fluentFile(p.emoji)" :src="fluentFile(p.emoji)" /><template v-else>?</template></span>
             <span class="pt-cell-name">?????</span>
           </div>
         </div>
@@ -75,6 +75,8 @@
 <script setup>
 import BackButton from '../components/shared/BackButton.vue'
 import { computed, ref } from 'vue'
+import Silhouette from '../components/shared/Silhouette.vue'
+import { fluentFile } from '../utils/emoji.js'
 import Emoji from '../components/shared/Emoji.vue'
 import HelpButton from '../components/help/HelpButton.vue'
 import { useAuthStore } from '../stores/auth.js'
@@ -177,7 +179,7 @@ const sorted = computed(() => pets.value.slice().sort((a, b) =>
 .pt-soon-head b { font-size: .95rem; }
 .pt-soon-head small { color: rgba(0,0,0,.45); font-size: .75rem; }
 .pt-cell.soon { background: #f1f5f9; border-color: rgba(0,0,0,.15); box-shadow: none; cursor: default; }
-.pt-cell-emoji.shade { filter: brightness(0); opacity: .38; }
+.pt-cell-emoji.shade { opacity: .38; }
 
 /* ═══ จัดใหม่ 25 ก.ย. 2026 — การ์ดย้อมสีตามความหายาก (--rc) ═══ */
 .pt-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: none; border: 0; box-shadow: none; overflow: visible; }

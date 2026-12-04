@@ -34,7 +34,7 @@
         <b>คอลเลกชัน</b>
         <div class="cp-grid">
           <button v-for="x in COMPANIONS" :key="x.key" type="button" :class="{ no: !state.owned[x.key], sec: x.secret, on: x.key === state.active }" :disabled="!state.owned[x.key]" :aria-label="state.owned[x.key] ? `พา ${x.name} ${x.variant} ออกมา` : 'ยังไม่มี'" @click="pick(x.key)">
-            <img :src="base + x.file" alt="" loading="lazy"><i v-if="state.owned[x.key]">{{ '★'.repeat(starOf(state.owned[x.key].xp)) }}</i>
+            <img v-if="state.owned[x.key]" :src="base + x.file" alt="" loading="lazy"><Silhouette v-else class="cp-sil" :src="x.file" /><i v-if="state.owned[x.key]">{{ '★'.repeat(starOf(state.owned[x.key].xp)) }}</i>
           </button>
         </div>
         <p class="cp-sub">ช่องพื้นเหลือง = ซีเครต</p>
@@ -47,6 +47,7 @@
 import { computed, ref, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import BackButton from '../components/shared/BackButton.vue'
+import Silhouette from '../components/shared/Silhouette.vue'
 import Emoji from '../components/shared/Emoji.vue'
 import CompanionToy from '../components/companion/CompanionToy.vue'
 import { COMPANIONS, COMPANION, COMPANION_FOOD } from '../data/companions.js'
@@ -136,7 +137,7 @@ async function pick(key) {
 .cp-grid button { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--line); border-radius: 10px; background: none; overflow: hidden; cursor: pointer; }
 .cp-grid button:disabled { cursor: default; }
 .cp-grid img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; image-rendering: pixelated; }
-.cp-grid .no img { filter: brightness(0); opacity: .14; }
+.cp-grid .cp-sil { position: absolute; inset: 6%; width: 88%; height: 88%; opacity: .14; }
 .cp-grid .sec { background: #fff2c2; }
 .cp-grid .on { border-color: var(--accent); }
 .cp-grid i { position: absolute; left: 0; right: 0; bottom: 0; font-size: .7rem; line-height: 1; font-style: normal; text-align: center; color: #b87f00; }
