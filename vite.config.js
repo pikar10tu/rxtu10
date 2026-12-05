@@ -53,11 +53,15 @@ function dollEditorSave() {
 // https://vite.dev/config/
 // 🔄 ตัวเช็คเวอร์ชัน (27 พ.ย. 2026): ฝังรหัส build ในแอป + เขียน version.json คู่กัน → แอปเทียบแล้วชวนรีเฟรช (useAppVersion)
 const BUILD_ID = String(Date.now())
+// e = APP_EPOCH (src/appEpoch.js) — เครื่องที่เลขต่ำกว่าจะรีโหลดเอง
+const APP_EPOCH = Number((fs.readFileSync(new URL('./src/appEpoch.js', import.meta.url), 'utf8').match(/APP_EPOCH\s*=\s*(\d+)/) || [])[1] || 0)
 function versionFile() {
-  return { name: 'version-file', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: BUILD_ID }) }) } }
+  return { name: 'version-file', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: BUILD_ID, e: APP_EPOCH }) }) } }
 }
 
 export default defineConfig({
+  // .shots = ภาพ+โปรไฟล์ Chrome ของ scripts/page-shots.mjs · ไม่ให้ vite เฝ้า (ไฟล์คุกกี้ล็อกอยู่ → EBUSY แล้ว dev server ล้ม)
+  server: { watch: { ignored: ['**/.shots/**'] } },
   base: './',
   define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
   plugins: [vue(), dollEditorSave(), versionFile()],

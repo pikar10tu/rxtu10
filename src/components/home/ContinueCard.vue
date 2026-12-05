@@ -147,7 +147,7 @@ const incState = computed(() => (isFull.value ? 'full' : fillPct.value >= 75 ? '
 .td-inc-amt { font-size: .76rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .td-inc-amt b { color: var(--ink); font-size: .9rem; }
 .td-claim { border: none; border-radius: 10px; padding: 7px 14px; font: inherit; font-size: .8rem; font-weight: 800; color: #fff; background: var(--bar); cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
-.td-q { font: inherit; font-size: .62rem; font-weight: 800; width: 16px; height: 16px; line-height: 14px; padding: 0; margin-left: 3px; border-radius: 50%; border: 1px solid currentColor; background: none; color: var(--muted); cursor: pointer; vertical-align: 1px; }
+.td-q { font: inherit; font-size: .7rem; font-weight: 800; width: 16px; height: 16px; line-height: 14px; padding: 0; margin-left: 3px; border-radius: 50%; border: 1px solid currentColor; background: none; color: var(--muted); cursor: pointer; vertical-align: 1px; }
 .td-q[aria-expanded="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 .td-qa { margin: 2px 0 4px; padding: 6px 9px; font-size: .72rem; line-height: 1.45; background: #fff; border-radius: 8px; color: var(--text); }
 .td-qa span { color: #3b82c4; font-weight: 600; }

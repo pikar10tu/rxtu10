@@ -62,5 +62,5 @@ const thai = (n) => String(n).replace(/\d/g, d => TH[d])
 .ts-f { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .peak .ts-f::before { content: "✦ "; color: #c9a24a; text-shadow: none; }
 .ts-more { display: block; margin: 10px auto 0; font: inherit; font-size: .76rem; font-weight: 800; color: var(--cut); background: rgba(255, 255, 255, .22); border: 1px solid rgba(0, 0, 0, .15); border-radius: 10px; padding: 5px 12px; cursor: pointer; text-shadow: none; }
-.ts-foot { text-align: center; font-size: .68rem; opacity: .7; margin-top: 10px; }
+.ts-foot { text-align: center; font-size: .7rem; opacity: .7; margin-top: 10px; }
 </style>

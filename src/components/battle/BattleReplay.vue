@@ -1899,7 +1899,7 @@ onUnmounted(() => {
 .br-atk { position: relative; transition: background-color .2s; }
 .br-atk.up { background: #16a34a; transform: scale(1.12); box-shadow: 0 0 6px rgba(74,222,128,.7); }
 .br-atk.down { background: #be123c; transform: scale(1.06); }
-.br-atk-arr { font-style: normal; font-size: .55rem; margin-right: 1px; vertical-align: 1px; }
+.br-atk-arr { font-style: normal; font-size: .7rem; margin-right: 1px; vertical-align: 1px; }
 .br-atk.bump { animation: br-atk-bump .46s cubic-bezier(.3,1.6,.5,1); }
 .br-atk.bump::after { content: ''; position: absolute; inset: -3px; border-radius: 999px; pointer-events: none; opacity: 0;
   box-shadow: 0 0 0 2px currentColor; color: #4ade80; animation: br-hpn-ring .46s ease-out; }

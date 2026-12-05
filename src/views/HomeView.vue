@@ -311,6 +311,8 @@ onMounted(async () => {
 .home-link { all: unset; box-sizing: border-box; display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 4px; border-top: 1px solid var(--line); font-family: inherit; font-size: .85rem; color: var(--muted); text-decoration: none; cursor: pointer; }
 .home-link:first-of-type { margin-top: 6px; }
 .home-link:focus-visible, .home-cd:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.home-link :deep(.twemoji) { width: 1.35em; height: 1.35em; vertical-align: -.32em; margin-right: 6px; opacity: 1; filter: none; }   /* 5 ธ.ค. ไอคอนเมนูท้ายหน้าเล็ก/จางกว่าส่วนอื่น */
+.home-link > span:first-child { color: var(--text, #334155); font-weight: 600; }
 .home-cd { cursor: pointer; display: inline-block; color: var(--primary-dark); font-weight: 700; }
 .cd-jig { animation: cd-jig .25s ease-out; }
 .cd-panic { animation: cd-panic .6s ease-in-out; }

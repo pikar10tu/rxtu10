@@ -42,7 +42,7 @@
       </template>
       <template v-for="p in others" :key="p.uid">
         <div v-if="pos[p.uid]" class="fo-ent fo-av" :class="[{ walk: pos[p.uid].walking, away: p.away }, ringFx.cls[p.uid] && 'rg-' + ringFx.cls[p.uid]]" :style="avStyle(p.uid, pos[p.uid])">
-          <div class="fo-label"><span class="fo-nm">{{ p.name }}<template v-if="narrow"> <Emoji :char="p.away ? '💤' : STATUS_ICON[p.st] || '💤'" /></template></span><span v-if="!narrow" class="fo-st"><Emoji :char="p.away ? '💤' : STATUS_ICON[p.st] || '💤'" /> {{ p.away ? 'พักสายตา' : stText(p.st) }}</span></div>
+          <div class="fo-label"><span class="fo-nm">{{ p.name }}<template v-if="tightLbl"> <Emoji :char="p.away ? '💤' : STATUS_ICON[p.st] || '💤'" /></template></span><span v-if="!tightLbl" class="fo-st"><Emoji :char="p.away ? '💤' : STATUS_ICON[p.st] || '💤'" /> {{ p.away ? 'พักสายตา' : stText(p.st) }}</span></div>
           <div v-if="bubbles[p.uid]" class="fo-bubble">{{ bubbles[p.uid] }}</div>
           <div v-else-if="typingOf(p)" class="fo-bubble fo-typing" aria-label="กำลังพิมพ์"><i /><i /><i /></div>
           <button v-if="handUp(p) && fm.state.active && !peeking" type="button" class="fo-hand fo-hand-go" :aria-label="`ไปไฮไฟว์กับ ${p.name}`" @click.stop="hfWith(p)"><Emoji char="✋" /><span>ไฮไฟว์!</span></button>
@@ -54,7 +54,7 @@
         </div>
       </template>
       <div v-if="fm.state.active && !peeking" class="fo-ent fo-av me" :class="[{ walk: me.walking }, ringFx.cls[room.myUid()] && 'rg-' + ringFx.cls[room.myUid()]]" :style="avStyle(room.myUid(), me)">
-        <div class="fo-label"><span class="fo-nm">{{ myName }}<template v-if="narrow"> <Emoji :char="STATUS_ICON[fm.status.value]" /></template></span><span v-if="!narrow" class="fo-st"><Emoji :char="STATUS_ICON[fm.status.value]" /> {{ stText(fm.status.value) }}</span></div>
+        <div class="fo-label"><span class="fo-nm">{{ myName }}<template v-if="tightLbl"> <Emoji :char="STATUS_ICON[fm.status.value]" /></template></span><span v-if="!tightLbl" class="fo-st"><Emoji :char="STATUS_ICON[fm.status.value]" /> {{ stText(fm.status.value) }}</span></div>
         <div v-if="bubbles[room.myUid()]" class="fo-bubble">{{ bubbles[room.myUid()] }}</div>
         <span v-if="myHandUp" class="fo-hand" aria-label="ยกมือรอไฮไฟว์"><Emoji char="✋" /></span>
         <span v-if="ringFx.hands[room.myUid()]" class="fo-rh" :class="ringFx.hands[room.myUid()].k"><Emoji :char="ringFx.hands[room.myUid()].c" /></span>
@@ -570,6 +570,8 @@ const { partsOf: fxParts, liteOf: fxLite } = useRoomFx(() => {
   })
 })
 const narrow = computed(() => sceneW.value < 440)
+// 5 ธ.ค. ห้องแน่น ป้ายชื่อทับกัน: คนในโซนเกิน 10 → ป้ายแถวเดียว (ชื่อ+ไอคอนสถานะ) แบบจอแคบ
+const tightLbl = computed(() => narrow.value || others.value.length > 10)
 // 🌳 กล้องสวนซูมออก (เห็น 224 แทน 160) ⇒ ย่อตุ๊กตาตามสัดส่วน ให้ขนาดเทียบฉากเท่าห้องเดิม
 const dollScale = computed(() => (narrow.value ? 1 : 1.5))
 const STATUS_ICON = { here: '🟢', quiz: '✍️', game: '🎮', deep: '🌙', afk: '💤' }
@@ -873,6 +875,8 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-join { position: absolute; inset: 0; z-index: 1500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: rgba(15,23,42,.28); cursor: default; }
 .fo-join p, .fo-join small { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); font-size: .85rem; }
 .fo-join small { font-size: .75rem; }
+/* 5 ธ.ค. ข้อความกลางลานอ่านยากบนพื้นสว่าง → รองพื้นเข้มโปร่ง */
+.fo-join p, .fo-join small { background: rgba(15,23,42,.55); border-radius: 8px; padding: 3px 10px; text-align: center; max-width: 90%; }
 .fo-modes { display: grid; gap: 8px; }
 .fo-lead { margin: -4px 0 12px; font-size: .82rem; line-height: 1.5; color: #92400e; background: #fef3c7; border-radius: 10px; padding: 8px 10px; }
 .fo-note { margin-top: 10px; font-size: .78rem; }
@@ -1021,6 +1025,7 @@ onBeforeUnmount(() => { stopSaver(); clearInterval(hfTick); clearTimeout(hfOff);
 .fo-chat:not(.open) .fo-line:nth-last-child(n+4) { opacity: .55; }
 .fo-chat-btn { display: block; }
 .fo-chat:not(.open) { left: 42px; }
+.fo-chat:not(.open) .fo-chat-in { background: rgba(15,23,42,.4); border-radius: 8px; padding: 3px 7px; }   /* 5 ธ.ค. แชทลอยทับตัวละครอ่านยาก */
 .fo-say { display: flex; gap: 6px; }
 .fo-hf-n { padding: 0 10px; }
 .fo-cbar { display: flex; gap: 6px; }

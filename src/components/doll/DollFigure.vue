@@ -7,10 +7,10 @@
     :style="{ width: size.w * px + 'px', height: size.h * px + 'px' }"
     :aria-label="label" role="img"
   ></canvas>
-  <i v-if="layers.rainbow" class="au-rainbow"></i>
+  <i v-if="layers.rainbow && !heavyOff" class="au-rainbow"></i>
   <i v-if="glows.length" class="au-halo" :style="{ '--au': glows[0] }"></i>
-  <template v-for="(c, i) in layers.hakis" :key="'hk' + i"><i class="au-haki" :style="{ '--au': c }"></i><i class="au-hakiwave" :style="{ '--au': c }"></i></template>
-  <i v-for="(f, i) in layers.floors" :key="'f' + i" class="au-floor" :style="{ '--au': f }"></i>
+  <template v-for="(c, i) in (heavyOff ? [] : layers.hakis)" :key="'hk' + i"><i class="au-haki" :style="{ '--au': c }"></i><i class="au-hakiwave" :style="{ '--au': c }"></i></template>
+  <i v-for="(f, i) in (heavyOff ? [] : layers.floors)" :key="'f' + i" class="au-floor" :style="{ '--au': f }"></i>
   <template v-for="(r, i) in layers.rings" :key="'r' + i">
     <i v-for="j in 2" :key="j" class="au-ring" :style="{ '--au': r, animationDelay: i * 0.8 + (j - 1) * 1.3 + 's', bottom: 'calc(var(--px) * ' + (3 + i * 2) + ')' }"></i>
   </template>
@@ -45,7 +45,9 @@ const out = computed(() => render(props.eq))
 const size = computed(() => ({ w: out.value.w, h: out.value.h }))
 // ✨ ออร่า 8 แบบ หลายอันพร้อมกันได้ (utils/dollAura.js) — glow รวมเป็น drop-shadow ต่อกัน · ring = วงใต้เท้า · ที่เหลือเป็นอนุภาค CSS
 const auras = computed(() => (props.aura ? aurasOf(props.eq) : []))
-const layers = computed(() => { const L = auraLayers(auras.value); return props.glowOnly ? { ...L, rings: [], floors: [], particles: [] } : L })   // glowOnly ยังเก็บ rainbow (เป็นแสงรอบตัว)
+const layers = computed(() => { const L = auraLayers(auras.value); return props.glowOnly ? { ...L, rings: [], floors: [], particles: [] } : L })
+// 5 ธ.ค. ห้องแน่น/เครื่องช้า (งบละออง = 0 จาก useRoomFx) → ตัดชั้นหลังตัวที่หนัก (วงรุ้ง ฮาคิ วงพื้น) เหลือแค่แสงเรือง
+const heavyOff = computed(() => props.maxParts === 0)   // glowOnly ยังเก็บ rainbow (เป็นแสงรอบตัว)
 const shown = computed(() => spread(layers.value.particles, props.maxParts))
 const glows = computed(() => layers.value.glows)
 const shadow = (m) => glows.value.map(c => `drop-shadow(0 0 calc(var(--px) * ${m}) ${c})`).join(' ')
@@ -175,10 +177,10 @@ onBeforeUnmount(() => mq?.removeEventListener('change', onDpr))
 @keyframes dollFox{0%,100%{opacity:0;transform:translate(0,0) scale(.5)}20%{opacity:1;transform:translate(calc(var(--px)*1),calc(var(--px)*-2)) scale(1)}50%{opacity:.85;transform:translate(calc(var(--px)*-1),calc(var(--px)*-5)) scale(1.1,.9)}80%{opacity:1;transform:translate(calc(var(--px)*1),calc(var(--px)*-8)) scale(.9,1.1)}}
 .pt-wind{width:calc(var(--px)*6);height:var(--px);background:linear-gradient(90deg,transparent,var(--au) 60%,var(--hi));animation:dollWind 2.2s ease-in infinite}
 @keyframes dollWind{0%{opacity:0;transform:translateX(calc(var(--px)*-6))}25%{opacity:.9}100%{opacity:0;transform:translateX(calc(var(--px)*12))}}
-/* 🎨 สาดสีรุ้ง (ชุดเบค 27 พ.ย.): วงแสงรุ้งหมุนหลังตัว — หมุนด้วย transform อย่างเดียว ไม่ animate filter (กันแลคห้องโฟกัส) */
-.au-rainbow{position:absolute;left:14%;right:14%;top:10%;bottom:4%;border-radius:50%;background:conic-gradient(#FF5A5F,#FF9F43,#FFD93D,#4CD18A,#4DA8F0,#9B6BD9,#FF5A5F);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent);opacity:.6;pointer-events:none;animation:dollRainbow 5s linear infinite;will-change:transform}
-@keyframes dollRainbow{to{transform:rotate(360deg)}}
+/* 🎨 สาดสีรุ้ง (ชุดเบค 27 พ.ย. · 5 ธ.ค. user เลือกแบบ B ลดแลค: วาดเล็ก 1/4 แล้ว scale(4) · ไม่หมุนแล้ว หายใจด้วย opacity/scale · ละอองไม่มีแสงฟุ้ง): เดิมวงแสงรุ้งหมุนหลังตัว — หมุนด้วย transform อย่างเดียว ไม่ animate filter (กันแลคห้องโฟกัส) */
+.au-rainbow{position:absolute;left:41%;width:18%;top:42.25%;height:21.5%;border-radius:50%;background:conic-gradient(#FF5A5F,#FF9F43,#FFD93D,#4CD18A,#4DA8F0,#9B6BD9,#FF5A5F);-webkit-mask:radial-gradient(closest-side,#000 30%,transparent);mask:radial-gradient(closest-side,#000 30%,transparent);opacity:.6;pointer-events:none;transform:scale(4);animation:dollRainbow 3s ease-in-out infinite;will-change:transform}
+@keyframes dollRainbow{0%,100%{opacity:.4;transform:scale(3.8)}50%{opacity:.7;transform:scale(4.1)}}
 /* หยดสี 2x2 + ไฮไลต์ · พุ่งออกจากตัวแล้วหยดลง */
-.pt-splash{width:calc(var(--px)*2);height:calc(var(--px)*2);background:var(--au);box-shadow:inset calc(var(--px)*-.5) calc(var(--px)*-.5) 0 color-mix(in srgb,var(--au) 70%,#000),0 0 calc(var(--px)*1.5) var(--au);border-radius:calc(var(--px)*.6);animation:dollSplash 2.8s cubic-bezier(.2,.8,.4,1) infinite}
+.pt-splash{width:calc(var(--px)*2);height:calc(var(--px)*2);background:var(--au);box-shadow:inset calc(var(--px)*-.5) calc(var(--px)*-.5) 0 color-mix(in srgb,var(--au) 70%,#000);border-radius:calc(var(--px)*.6);animation:dollSplash 2.8s cubic-bezier(.2,.8,.4,1) infinite}
 @keyframes dollSplash{0%{opacity:0;transform:translate(0,0) scale(.3)}15%{opacity:1;transform:translate(calc(var(--dx)*1.2),calc(var(--px)*-4)) scale(1.2)}60%{opacity:1;transform:translate(calc(var(--dx)*2),calc(var(--px)*-2)) scale(1)}100%{opacity:0;transform:translate(calc(var(--dx)*2.4),calc(var(--px)*6)) scale(.7)}}
 </style>

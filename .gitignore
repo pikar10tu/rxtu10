@@ -47,3 +47,6 @@ public/cc2/drug-links.json
 .claude/skills/pixel-art-sprites/
 src/data/dollInbox.local.js
 scripts/art/out/
+
+# ภาพทุกหน้า (scripts/page-shots.mjs) — มีโปรไฟล์ล็อกอิน ห้าม commit
+.shots/
