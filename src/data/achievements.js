@@ -112,6 +112,11 @@ export const ACHIEVEMENTS = {
   home_18:  { title: 'เจ้าวงแหวน',         icon: '🪐', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 18 }, desc: 'อัปบ้านถึงเลเวล 18 วังคริสตัลวงแหวนดาวเสาร์', flavor: 'ทั้งวงแหวนเป็นสนามหญ้าหน้าบ้าน' },
   home_19:  { title: 'ผู้เดินเนบิวลา',      icon: '🌌', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 19 }, desc: 'อัปบ้านถึงเลเวล 19 มหานครเนบิวลาสีรุ้ง', flavor: 'ทุกเช้ามีรุ้งให้ดูไม่ซ้ำสี' },
   home_20:  { title: 'จักรพรรดิสุริยะ',     icon: '☀️', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 20 }, desc: 'อัปบ้านถึงเลเวล 20 อาณาจักรสุริยะนิรันดร์', flavor: 'ดวงอาทิตย์ก็แค่โคมไฟหน้าบ้าน' },
+  home_21:  { title: 'ผู้พิทักษ์กาลเวลา', icon: '⏳', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 21 }, desc: 'อัปบ้านถึงเลเวล 21 หอสมุดแห่งกาลเวลา', flavor: 'หนังสือทุกเล่มในโลก อ่านไม่ทันก็ย้อนเวลาได้' },
+  home_22:  { title: 'เจ้าแห่งออโรร่า', icon: '❄️', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 22 }, desc: 'อัปบ้านถึงเลเวล 22 ปราสาทผลึกออโรร่า', flavor: 'แสงเหนือเปิดไฟให้ทุกคืน' },
+  home_23:  { title: 'ผู้ขี่มังกร', icon: '🐉', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 23 }, desc: 'อัปบ้านถึงเลเวล 23 เกาะมังกรเหนือเมฆา', flavor: 'เพื่อนบ้านตัวเดียวคือมังกร' },
+  home_24:  { title: 'ผู้พิทักษ์พฤกษา', icon: '🌳', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 24 }, desc: 'อัปบ้านถึงเลเวล 24 นครพฤกษาโลกา', flavor: 'ทั้งเมืองอยู่บนกิ่งเดียว' },
+  home_25:  { title: 'เทพสายฟ้า', icon: '⚡', type: 'milestone', trigger: { stat: 'residenceLevel', gte: 25 }, desc: 'อัปบ้านถึงเลเวล 25 วิหารสายฟ้าสวรรค์', flavor: 'ไฟไม่เคยดับ เพราะผลิตเองได้' },
   // PharmaTeam (16 ต.ค. 2026) — endless ไม่มีชนะ วัดที่ด่านไกลสุดที่ทีมไปถึง (ด่านที่แลปแตกก็นับว่าไปถึง)
   pt_3:  { title: 'ทีมห้องยามือใหม่', icon: '🧪', type: 'milestone', trigger: { stat: 'pharmaTeamBest', gte: 3 },  desc: 'PharmaTeam ไปถึงด่าน 3', flavor: 'เริ่มรู้แล้วว่าใครถือปุ่มอะไร' },
   pt_5:  { title: 'ทีมเวิร์คระดับ ER', icon: '🏥', type: 'milestone', trigger: { stat: 'pharmaTeamBest', gte: 5 },  desc: 'PharmaTeam ไปถึงด่าน 5', flavor: 'ห้องฉุกเฉินก็ไม่หวั่น' },

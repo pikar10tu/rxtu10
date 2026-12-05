@@ -1,7 +1,6 @@
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { db } from '../firebase/config.js'
 import { useAuthStore } from '../stores/auth.js'
-import { MAX_RESIDENCE_LEVEL } from '../data/residence.js'
 import { createdAtMs, implausibleStock } from '../utils/farmPlausibility.js'
 
 // Rough, honor-based integrity trip-wire (client-only app — can't truly prevent
@@ -40,10 +39,8 @@ export function runIntegrityCheck(userData) {
   if (coins > COIN_CEILING) reportCheat('coins-over-ceiling', `coins=${coins}`)
   if (coins < 0)            reportCheat('coins-negative', `coins=${coins}`)
 
-  const lvl = userData.residence?.level
-  if (typeof lvl === 'number' && (lvl > MAX_RESIDENCE_LEVEL || lvl < 1)) {
-    reportCheat('residence-out-of-range', `level=${lvl}`)
-  }
+  // เลเวลบ้าน: ไม่เช็คฝั่งเครื่องแล้ว (5 ธ.ค.) — เครื่องที่เปิดเวอร์ชันเก่าค้าง (เพดาน 12/15)
+  // แจ้งโกงผิดเมื่อเพื่อนอัปเกิน · firestore.rules คุมเพดาน + ห้ามกระโดดเกิน 1 ขั้นอยู่แล้ว
 
   // ผลผลิตในกล่องเกินกว่าที่จะปลูกทันตลอดอายุบัญชี → บันทึกไว้ให้แอดมินดู (ไม่ขวางผู้เล่น)
   const badStock = implausibleStock(userData.farm?.inventory, {

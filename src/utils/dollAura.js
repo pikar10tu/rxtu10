@@ -23,6 +23,9 @@ export const AURA_TYPES = {
   rainbow: 'สาดสีรุ้ง',
   glint: 'วิ้งที่ต่างหู',
   roses: 'กุหลาบลอย',
+  haki: 'สายฟ้าแดงดำ',
+  slash: 'คมดาบวาบ',
+  stormcloud: 'เมฆฝนฟ้าแลบ',
 }
 export const BODY_AURAS = ['glow', 'ring', 'rainbow']
 
@@ -46,6 +49,11 @@ const LAYOUT = {
   // ✦ วิ้งที่ต่างหู (27 พ.ย. Diorx) — ตรงมุกทั้งสองข้าง (พิกัดตัว col 13/26 แถว 13 → % ของกรอบ)
   glint: [[39, 35, 0], [61, 35, 1.3]],
   // 🌹 กุหลาบลอยขึ้นรอบตัว (ราชินีกุหลาบ 27 พ.ย.) ไม่ทับหน้า
+  // ⚡ ฮาคิราชันย์ (5 ธ.ค. ชุดหมวกฟาง) สายฟ้าแลบรอบตัวเป็นจังหวะ ไม่ลอย
+  haki: [[12, 22, 0], [84, 30, 0.45], [8, 52, 0.9], [88, 58, 1.3], [16, 72, 1.75], [80, 74, 0.2]],
+  // ⚔️ คมดาบ: เส้นฟันเฉียงวาบผ่านข้างตัว · ☁️ เมฆฝนลอยเหนือหัวมีสายฟ้าเล็กกับหยดฝน (5 ธ.ค.)
+  slash: [[14, 34, 0], [80, 50, 0.7], [20, 70, 1.4], [76, 22, 2.1]],
+  stormcloud: [[22, 6, 0], [70, 4, 1.6], [46, 0, 3.2]],
   roses: [[10, 74, 0], [84, 66, 0.9], [6, 46, 1.8], [88, 38, 2.7], [20, 88, 2.2], [76, 86, 3.4]],
   wind: [[2, 40, 0], [62, 30, 0.8], [8, 64, 1.6], [60, 56, 0.4], [30, 20, 1.2]],
   // ชนิดพ่วง
@@ -70,6 +78,7 @@ export function auraLayers(auras = []) {
   const rings = uniq.filter(a => a.type === 'ring').map(a => a.color)
   const rainbow = uniq.some(a => a.type === 'rainbow')
   const floors = uniq.filter(a => a.type === 'flame' || a.type === 'ring').map(a => a.color)
+  const hakis = [...new Set(uniq.filter(a => a.type === 'haki').map(a => a.color))]   // ฮาคิราชันย์: เลเยอร์หลังตัว + คลื่นกระแทก
   // อนุภาค: ไม่เกิน 3 แหล่ง (แพงสุดก่อน) กันรกและแลคตอนใส่หลายชิ้น · ชนิดพ่วงตามแหล่งที่ได้โชว์เท่านั้น
   const PART_SRC_MAX = 3
   // glint (วิ้งที่ต่างหู) จุดเล็ก 2 จุด ไม่นับเพดาน — ไม่งั้นครบเซ็ตแล้ววิ้งต่างหูหาย
@@ -93,5 +102,5 @@ export function auraLayers(auras = []) {
       })
     })
   }
-  return { glows, rings, rainbow, floors: [...new Set(floors)], particles }
+  return { glows, rings, rainbow, hakis, floors: [...new Set(floors)], particles }
 }

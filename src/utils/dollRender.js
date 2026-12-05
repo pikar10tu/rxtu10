@@ -109,6 +109,11 @@ export function composeWide(eq, { bare = false } = {}) {
     const p = PART[eq[k]]
     if (!p) continue
     const pal = { ...glob, ...p.pal }
+    // 🎩 หมวกที่มี clipHair = y: ลบพิกเซลผม (H/h/L) ที่อยู่เหนือแถว y ก่อนวาดหมวก — กันปอยผมชี้ทะลุทรงหมวก (5 ธ.ค. หมวกฟาง+ผมลูฟี่)
+    if (k === 'x' && p.clipHair) {
+      const hairPx = new Set([glob.H, glob.h, glob.L])
+      for (const row of [...g.top, ...g.slice(0, p.clipHair)]) for (let x = 0; x < row.length; x++) if (hairPx.has(row[x])) row[x] = null
+    }
     if (k === 'w') { apply(g, p.back, pal, true, false, p.off); apply(g, p.ob, pal, false, false, p.off); continue }   // ob = ไม่สะท้อน (หางสัตว์)
     apply(g, p.m, pal, true, false, p.off)
     apply(g, p.o, pal, false, false, p.off)

@@ -71,6 +71,17 @@ export const COSTUME_SETS = [
   { id: 'titan_armor', label: 'ยักษ์เกราะหินครบเซ็ต', parts: ['f76', 'x68'], glow: '#FF8A5C', aura: { type: 'mist', color: '#F4EEE6' } },   // ร่างยักษ์ร้อนระอุ + ไอน้ำ
   // 🟢 หน่วยสำรวจ (user 27 พ.ย.): ชุดปีกเสรี f41 + ผ้าพันคอแดง n14 (ของเดิม) + อุปกรณ์ฯ w29 · 2 ใน 3 · เรืองเขียว + ไอแก๊สรอบเท้า
   { id: 'rose_queen', label: 'ราชินีกุหลาบครบเซ็ต', parts: ['f77', 'a24', 'i29'], min: 2, glow: '#E0304A', aura: { type: 'roses', color: '#E0304A' } },   // 🌹 เพียวขอ: ออร่าแดง + กุหลาบลอย
+  // 🏴‍☠️ หมวกฟาง (5 ธ.ค.): หมวก x42 + เสื้อกั๊ก f34 + รองเท้าแตะ k10 · 2 ใน 3 · สายฟ้าแดงดำ
+  { id: 'strawhat', label: 'หมวกฟางครบเซ็ต', parts: ['x42', 'f34', 'k10'], min: 2, glow: '#B3202E', aura: { type: 'haki', color: '#E0304A' } },
+  // 🏴‍☠️ ทีมหมวกฟาง (5 ธ.ค.) · 2 ใน 3
+  { id: 'op_swordsman', label: 'นักดาบเขียวครบเซ็ต', parts: ['f78', 'x69', 'i30'], min: 2, glow: '#3F9A5D', aura: { type: 'slash', color: '#7FE0A0' } },
+  { id: 'op_navigator', label: 'นักเดินเรือครบเซ็ต', parts: ['t21', 'b25', 'i31'], min: 2, glow: '#4A93C4', aura: { type: 'stormcloud', color: '#FFE45C' } },
+  // 🏐 วอลเลย์ 5 โรงเรียน (5 ธ.ค.) · ชุดของโรงเรียน + ลูกวอลเลย์ = เรืองสีโรงเรียนเบาๆ
+  { id: 'hq_crow', label: 'ทีมอีกาดำครบเซ็ต', parts: ['f80', 'f81', 'i32'], min: 2, glow: '#F68B3C', aura: { type: 'glow', color: '#F68B3C' } },
+  { id: 'hq_cat', label: 'ทีมแมวแดงครบเซ็ต', parts: ['f82', 'f83', 'i32'], min: 2, glow: '#D8323A', aura: { type: 'glow', color: '#D8323A' } },
+  { id: 'hq_teal', label: 'ทีมฟ้าขาวครบเซ็ต', parts: ['f84', 'f85', 'i32'], min: 2, glow: '#5CC8C0', aura: { type: 'glow', color: '#5CC8C0' } },
+  { id: 'hq_purple', label: 'ทีมม่วงขาวครบเซ็ต', parts: ['f86', 'f87', 'i32'], min: 2, glow: '#9A78CC', aura: { type: 'glow', color: '#9A78CC' } },
+  { id: 'hq_owl', label: 'ทีมนกฮูกทองดำครบเซ็ต', parts: ['f88', 'f89', 'i32'], min: 2, glow: '#F2C230', aura: { type: 'glow', color: '#F2C230' } },
   { id: 'scout', label: 'หน่วยสำรวจครบเซ็ต', parts: ['f41', 'n14', 'w29'], min: 2, glow: '#3FA36B', aura: { type: 'mist', color: '#BFE6CC' } },
 ]
 // ชิ้นเดี่ยว: สีเดียวกันทั้งชุด → dollAura ตัดซ้ำ ไม่รก · ต่างหูวิ้งที่ตัวเอง

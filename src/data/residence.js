@@ -35,11 +35,17 @@ export const RESIDENCE_TIERS = [
   { level: 18, tierName: 'วังคริสตัลวงแหวนดาวเสาร์',   art: '🪐', upgradeCost: 3200000, dailyIncome: 170000, plots: 18, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#e879f9' },
   { level: 19, tierName: 'มหานครเนบิวลาสีรุ้ง',         art: '🌌', upgradeCost: 3200000, dailyIncome: 180000, plots: 19, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#f472b6' },
   { level: 20, tierName: 'อาณาจักรสุริยะนิรันดร์',      art: '☀️', upgradeCost: 3200000, dailyIncome: 190000, plots: 20, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#facc15' },
+  // ── ⏳ มิติ & ตำนาน (5 ธ.ค. 2026 ขยาย 20 → 25) · ราคา 3.2M/ขั้น · รายได้ +10k/ขั้น · แปลงคงที่ 20 (= MAX_PLOTS ฟาร์ม) ──
+  { level: 21, tierName: 'หอสมุดแห่งกาลเวลา', art: '⏳', upgradeCost: 3200000, dailyIncome: 200000, plots: 20, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#d4a373' },
+  { level: 22, tierName: 'ปราสาทผลึกออโรร่า', art: '❄️', upgradeCost: 3200000, dailyIncome: 210000, plots: 20, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#7dd3c0' },
+  { level: 23, tierName: 'เกาะมังกรเหนือเมฆา', art: '🐉', upgradeCost: 3200000, dailyIncome: 220000, plots: 20, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#94a3b8' },
+  { level: 24, tierName: 'นครพฤกษาโลกา', art: '🌳', upgradeCost: 3200000, dailyIncome: 230000, plots: 20, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#84cc16' },
+  { level: 25, tierName: 'วิหารสายฟ้าสวรรค์', art: '⚡', upgradeCost: 3200000, dailyIncome: 240000, plots: 20, battleSlots: 4, marketUnlocked: true, maxSeedTier: 'legendary', eggSlots: 8, frameColor: '#c4b5fd' },
 ]
 
 export const MIN_RESIDENCE_LEVEL = 1
-// ⚠️ ต้องตรงกับ firestore.rules (residence.level <= 20) — แก้ที่นี่แล้วต้องแก้ rules + deploy ด้วย
-export const MAX_RESIDENCE_LEVEL = 20
+// ⚠️ ต้องตรงกับ firestore.rules (residence.level <= 25) — แก้ที่นี่แล้วต้องแก้ rules + deploy ด้วย
+export const MAX_RESIDENCE_LEVEL = 25
 
 // ── Lookups (all clamp the level into range, accept missing/undefined) ──
 export function clampLevel(level) {

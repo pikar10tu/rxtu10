@@ -17,9 +17,11 @@ const KIND = {
   13: ['sparkle', '#ffffff', 14, 56, 98], 14: ['bubble', '#e6fbff', 12, 0, 100], 15: ['petal', '#ffd1e6', 10, 0, 100],
   16: ['twinkle', '#ffffff', 16, 0, 40], 17: ['shoot', '#ffffff', 16, 0, 60], 18: ['twinkle', '#ffe4ff', 16, 0, 70],
   19: ['rainbow', '', 14, 0, 90], 20: ['twinkle', '#fff2b0', 16, 0, 100],
+  21: ['mote', '#fff3c4', 14, 0, 100], 22: ['twinkle', '#d8fff4', 16, 0, 100], 23: ['cloud', '#ffffff', 4, 60, 96],
+  24: ['leaf', '#c8e6a0', 10, 0, 100], 25: ['flick', '#fff6a0', 10, 0, 70],
 }
 // สีแสงเรือง/ลำแสง ของฉากขั้นสูง
-const GLOW = { 11: '#ffd9a0', 12: '#fff4c0', 13: '#d8f6ff', 14: '#c8fff4', 15: '#ffe6f6', 16: '#e8dcff', 17: '#cfe6ff', 18: '#ffd6fb', 19: '#ffe0f0', 20: '#fff1a8' }
+const GLOW = { 11: '#ffd9a0', 12: '#fff4c0', 13: '#d8f6ff', 14: '#c8fff4', 15: '#ffe6f6', 16: '#e8dcff', 17: '#cfe6ff', 18: '#ffd6fb', 19: '#ffe0f0', 20: '#fff1a8', 21: '#ffe2b0', 22: '#c8fff0', 23: '#e6f4ff', 24: '#f0ffd0', 25: '#efe6ff' }
 
 const rnd = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
 
