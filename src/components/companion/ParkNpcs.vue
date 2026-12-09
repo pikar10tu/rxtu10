@@ -16,7 +16,7 @@ import DollFigure from '../doll/DollFigure.vue'
 import VnDialog from './VnDialog.vue'
 import EggReveal from './EggReveal.vue'
 import { NPCS } from '../../data/parkQuests.js'
-import { boughtToday, EGG_PRICE, BUY_PER_DAY, MAX_BUY } from '../../utils/companion.js'
+import { boughtToday, eggsToSecret, EGG_PRICE, BUY_PER_DAY, MAX_BUY } from '../../utils/companion.js'
 import { eggArt } from '../../utils/companionArt.js'
 import { useCompanion, EGG_ERROR } from '../../composables/useCompanion.js'
 import { dayKey } from '../../utils/dailyChallenge.js'
@@ -67,6 +67,7 @@ function shop(n) {
   show(n, [], {
     ask: {
       text: full ? 'เธอรับไปหมดทุกตัวแล้ว ไม่มีไข่เหลือแล้วล่ะ' : shut ? 'วันนี้ไข่หมดเล้าแล้วล่ะ พรุ่งนี้ค่อยมาใหม่นะ' : `เอาไข่อีกสักฟองไหม รับรองไม่ซ้ำตัวเดิม (วันนี้ซื้อแล้ว ${today}/${BUY_PER_DAY})`,
+      note: full || shut || !eggsToSecret(state.value) ? '' : `อีก ${eggsToSecret(state.value)} ฟองการันตีสายพันธุ์หายาก`,
       options: [...(full || shut ? [] : [{ key: 'buy', label: `ซื้อ ${EGG_PRICE.toLocaleString()} เหรียญ`, img: eggArt('old'), disabled: (auth.userData?.coins || 0) < EGG_PRICE }]), { key: 'no', label: 'ไว้ก่อน' }],
     },
     pick: (k) => (k === 'buy' ? hatch('buy') : close()),

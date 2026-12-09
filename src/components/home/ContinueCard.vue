@@ -117,7 +117,7 @@ const redoDue = computed(() => qcardsDueCount(auth.userData?.study?.qcards, Date
 const tasks = computed(() => {
   const list = [
     { k: 'daily', to: '/daily', icon: '🌅', bg: '#fff1d6', title: 'ข้อสอบประจำวัน', sub: playedToday.value ? 'วันนี้ทำแล้ว' : 'ชุดสั้นของวันนี้ ทำเสร็จได้รางวัล', cta: 'ทำเลย', done: playedToday.value },
-    { k: 'redo', to: '/quiz?mode=redo', icon: '🔁', bg: '#ffe3ea', title: 'ข้อที่เคยผิด', sub: redoDue.value ? `ถึงรอบทบทวน ${redoDue.value} ข้อ` : 'ไม่มีข้อค้าง', cta: 'ทบทวน', done: !redoDue.value },
+    { k: 'redo', to: '/quiz?mode=redo', icon: '🔁', bg: '#ffe3ea', title: 'กองข้อผิดรวม', sub: redoDue.value ? `ถึงรอบทบทวน ${redoDue.value} ข้อ` : 'ไม่มีข้อค้าง', cta: 'ทบทวน', done: !redoDue.value },
   ]
   const c = cc2Items.value[0]
   if (c) list.push({ k: 'cc2', to: `/study/cc2/${c.id}`, icon: '🩺', bg: '#dcf5ec', title: weakCases.value.length ? 'เคส CC2 ที่ควรฝึกเพิ่ม' : 'ลองเคส CC2', sub: c.title, cta: 'เปิดเคส', done: false })

@@ -13,7 +13,7 @@
       </div>
       <div class="vn-box" role="button" tabindex="0" @click="tap" @keydown.enter="tap" @keydown.space.prevent="tap">
         <span class="vn-nm">{{ npc.name }}</span>
-        <span><component :is="s.b ? 'b' : 'span'" v-for="(s, j) in shown" :key="j" :class="{ 'vn-b': s.b }">{{ s.t }}</component></span>
+        <span><component :is="s.b ? 'b' : 'span'" v-for="(s, j) in shown" :key="j" :class="{ 'vn-b': s.b }">{{ s.t }}</component><small v-if="asking && done && ask.note" class="vn-note"> ({{ ask.note }})</small></span>
         <span v-if="done && !choices" class="vn-ar" aria-hidden="true">▼</span>
       </div>
     </div>
@@ -63,6 +63,7 @@ function choose(o) { if (asking.value) emit('pick', o.key); else go(2) }
 .vn-tri { flex: none; border: 5px solid transparent; border-left: 8px solid #c94f7c; border-right: 0; }
 .vn-box { position: relative; box-sizing: border-box; min-height: 124px; padding: 22px 18px 20px; border: 3px solid var(--primary); border-radius: 16px; background: #fff; color: #33415c; font-size: 1.05rem; line-height: 1.6; cursor: pointer; }
 .vn-nm { position: absolute; top: -17px; left: 14px; padding: 2px 14px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 800; font-size: .9rem; }
+.vn-note { font-size: .78rem; color: #8a94a6; }
 .vn-b { white-space: nowrap; font-weight: 800; color: #c94f7c; }
 .vn-ar { position: absolute; right: 16px; bottom: 6px; color: var(--accent); animation: vn-bob .7s infinite alternate; }
 @keyframes vn-bob { to { transform: translateY(4px); } }

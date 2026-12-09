@@ -73,7 +73,7 @@ test('เก็บน้องไว้ ซื้อไข่แล้วไม�
   assert.deepEqual(C.sceneProps(C.companionOf({})), { stowed: false })
 })
 test('ค่าเพี้ยน + รหัส presence', () => {
-  assert.deepEqual(C.companionOf({ companion: { quest: 'x', active: '9_9', owned: { '9_9': {}, '1_1': null }, bought: -4 } }), { bought: 0, buyDay: '', buyN: 0, active: null, owned: { '1_1': { xp: 0, day: '', fed: 0 } } })
+  assert.deepEqual(C.companionOf({ companion: { quest: 'x', active: '9_9', owned: { '9_9': {}, '1_1': null }, bought: -4 } }), { bought: 0, buyDay: '', buyN: 0, active: null, owned: { '1_1': { xp: 0, day: '', fed: 0 } }, sinceSecret: 1 })
   assert.deepEqual(C.companionOf(null).owned, {})
   const u = U({ active: '7_7', owned: { '7_7': { xp: 200 } } })
   assert.deepEqual(C.decodeCompanion(C.encodeCompanion(u)), { key: '7_7', star: 2 })
@@ -87,4 +87,35 @@ test('ซื้อวันละ 5 ฟอง ข้ามวันซื้อ�
   const n = buy({ bought: 10, buyDay: 'd1', buyN: 5 }, 'd2')
   assert.equal(n.price, 300000); assert.equal(n.patch['companion.buyN'], 1)
   assert.ok(C.takeEgg(U({ quest: 'found', buyDay: 'd1', buyN: 5 }), 'quest', 'd1').key)
+})
+
+// ── การันตีซีเครตฟองที่ 10 (9 ธ.ค.) ──
+const DONE = { quests: { old_egg: 'done' } }
+const isSec = (k) => Number(k[2]) >= 6
+test('การันตี: 9 ฟองไม่ได้ซีเครต → ฟองที่ 10 ได้ซีเครตแน่ · แล้วนับใหม่', () => {
+  for (let n = 0; n < 200; n++) {
+    const u = U({ sinceSecret: 0 }, DONE)
+    let since = 0
+    for (let i = 0; i < 40; i++) {
+      const r = C.takeEgg(u, 'buy', 'd' + i)
+      assert.ok(!r.error, r.error)
+      if (since === 9) assert.ok(isSec(r.key), 'ฟองที่ 10 ต้องซีเครต')
+      since = isSec(r.key) ? 0 : since + 1
+      assert.equal(r.patch['companion.sinceSecret'], since)
+      u.companion = { ...u.companion, bought: i + 1, sinceSecret: since, owned: { ...u.companion.owned, [r.key]: { xp: 0 } } }
+    }
+  }
+})
+test('ย้อนหลัง: บัญชีเก่ามี 9 ตัวไม่มีซีเครต → ฟองถัดไปซีเครต · มีซีเครตแล้วเริ่ม 0', () => {
+  const nine = Object.fromEntries(COMPANIONS.filter(c => !c.secret).slice(0, 9).map(c => [c.key, { xp: 0 }]))
+  assert.equal(C.eggsToSecret(C.companionOf({ companion: { owned: nine } })), 1)
+  for (let i = 0; i < 50; i++) assert.ok(isSec(C.takeEgg(U({ owned: nine, bought: 9 }, DONE), 'buy', 'd').key))
+  const withSec = { ...nine, [COMPANIONS.find(c => c.secret).key]: { xp: 0 } }
+  assert.equal(C.companionOf({ companion: { owned: withSec } }).sinceSecret, 0)
+})
+test('ซีเครตหมดแล้ว → ไม่การันตี สุ่มปกติ', () => {
+  const owned = Object.fromEntries(COMPANIONS.filter(c => c.secret).map(c => [c.key, { xp: 0 }]))
+  const c = C.companionOf({ companion: { owned, sinceSecret: 20 } })
+  assert.equal(C.eggsToSecret(c), null)
+  assert.ok(!isSec(C.takeEgg(U({ owned, sinceSecret: 20, bought: 16 }, DONE), 'buy', 'd').key))
 })

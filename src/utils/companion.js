@@ -5,6 +5,7 @@ import { COMPANIONS, COMPANION, COMPANION_FOOD } from '../data/companions.js'
 export const MEALS = 10, XP_FOOD = 10, XP_LIKE = 20, XP_2 = 200, XP_3 = 600
 export const MAX_BUY = COMPANIONS.length - 1
 export const EGG_PRICE = 300000, BUY_PER_DAY = 5   // ซื้อได้วันละ 5 (รีเซ็ตเที่ยงคืนไทย พร้อมดวง)
+export const PITY = 10   // 9 ธ.ค. user: ฟองที่ 10 นับจากซีเครตล่าสุด = ซีเครตแน่ (ซื้อครบ 5×2 วันต้องได้)
 export const starOf = (xp) => (xp >= XP_3 ? 3 : xp >= XP_2 ? 2 : 1)
 /** ความคืบหน้าเฉพาะขั้นนี้ { now, need } · เต็ม ★★★ = เต็มแถบ */
 export function stageOf(xp) {
@@ -20,11 +21,16 @@ export function companionOf(u) {
   for (const [k, v] of Object.entries(c.owned && typeof c.owned === 'object' ? c.owned : {})) {
     if (COMPANION[k]) owned[k] = { xp: Math.min(XP_3, int(v?.xp)), day: typeof v?.day === 'string' ? v.day : '', fed: int(v?.fed) }
   }
-  return { bought: int(c.bought), buyDay: typeof c.buyDay === 'string' ? c.buyDay : '', buyN: int(c.buyN), active: owned[c.active] ? c.active : null, owned }
+  // sinceSecret = เปิดมากี่ฟองแล้วตั้งแต่ซีเครตล่าสุด · บัญชีก่อน 9 ธ.ค. ไม่มีฟิลด์: ยังไม่มีซีเครต = นับจากน้องที่มีทั้งหมด (ย้อนหลัง) · มีแล้ว = 0
+  const sinceSecret = Number.isFinite(c.sinceSecret) ? int(c.sinceSecret) : Object.keys(owned).some(k => COMPANION[k].secret) ? 0 : Object.keys(owned).length
+  return { bought: int(c.bought), buyDay: typeof c.buyDay === 'string' ? c.buyDay : '', buyN: int(c.buyN), active: owned[c.active] ? c.active : null, owned, sinceSecret }
 }
-/** สุ่มชนิดที่ยังไม่ครบเท่าๆ กัน → สีที่ยังไม่มีตามน้ำหนัก · ครบแล้ว = null */
-export function rollCompanion(owned, rand = Math.random) {
-  const left = COMPANIONS.filter(c => !owned[c.key])
+const secretsLeft = (owned) => COMPANIONS.some(c => c.secret && !owned[c.key])
+/** อีกกี่ฟองถึงฟองการันตีซีเครต (1 = ฟองถัดไป) · ซีเครตหมดแล้ว = null */
+export const eggsToSecret = (c) => (secretsLeft(c.owned) ? Math.max(1, PITY - c.sinceSecret) : null)
+/** สุ่มชนิดที่ยังไม่ครบเท่าๆ กัน → สีที่ยังไม่มีตามน้ำหนัก · ครบแล้ว = null · onlySecret = สุ่มจากซีเครตที่ยังไม่มีเท่านั้น */
+export function rollCompanion(owned, rand = Math.random, onlySecret = false) {
+  const left = COMPANIONS.filter(c => !owned[c.key] && (!onlySecret || c.secret))
   if (!left.length) return null
   const sps = [...new Set(left.map(c => c.sp))]
   const sp = sps[Math.min(sps.length - 1, Math.floor(rand() * sps.length))]
@@ -52,9 +58,9 @@ export function takeEgg(u, how, day, rand = Math.random) {
   if (how !== 'quest' && c.bought >= MAX_BUY) return { error: 'full' }
   if (how !== 'quest' && boughtToday(c, day) >= BUY_PER_DAY) return { error: 'daily' }
   if ((u?.coins || 0) < price) return { error: 'coins' }
-  const key = rollCompanion(c.owned, rand)
+  const key = rollCompanion(c.owned, rand, eggsToSecret(c) === 1)
   if (!key) return { error: 'full' }
-  const patch = { [`companion.owned.${key}`]: { xp: 0, day: '', fed: 0 } }
+  const patch = { [`companion.owned.${key}`]: { xp: 0, day: '', fed: 0 }, 'companion.sinceSecret': COMPANION[key].secret ? 0 : c.sinceSecret + 1 }
   if (how === 'quest') patch['quests.old_egg'] = 'done'
   else Object.assign(patch, { 'companion.bought': c.bought + 1, 'companion.buyDay': day, 'companion.buyN': boughtToday(c, day) + 1 })
   if (!Object.keys(c.owned).length) patch['companion.active'] = key

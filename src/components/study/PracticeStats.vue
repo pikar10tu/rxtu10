@@ -93,7 +93,7 @@
             <span v-if="w.q.explanation" class="ps-wrong-exp"><Emoji char="💡" /> {{ w.q.explanation }}</span>
           </span>
         </button>
-        <RouterLink class="ps-go ps-go-wide" to="/quiz?mode=redo">▶ ทบทวนข้อที่เคยผิด</RouterLink>
+        <RouterLink class="ps-go ps-go-wide" to="/quiz?mode=redo">▶ ทบทวนกองข้อผิดรวม</RouterLink>
       </template>
     </div>
   </div>

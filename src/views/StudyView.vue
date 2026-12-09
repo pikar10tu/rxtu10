@@ -86,7 +86,7 @@
       <template v-else-if="tab === 'quiz'">
         <RouterLink v-if="redoDue" to="/quiz?mode=redo" class="sv-feat">
           <span class="sv-feat-em"><Emoji char="🔁" /></span>
-          <span class="sv-feat-t"><b>ข้อที่เคยผิดรออยู่ {{ redoDue }} ข้อ</b><small>ตอบใหม่จนถูก 3 ครั้งติดแล้วหลุดกอง</small></span>
+          <span class="sv-feat-t"><b>กองข้อผิดรวมรออยู่ {{ redoDue }} ข้อ</b><small>รวมจากทุกชุด · ข้อผิดรายชุดดูได้ใน 📊 ประวัติของฉัน</small></span>
           <span class="sv-feat-go">เริ่มเลย ›</span>
         </RouterLink>
         <div class="sv-modes">
@@ -95,7 +95,7 @@
           <QuizModeCard emoji="📋" title="จำลอง ExamPod (Monk)" :badge="X2" subtitle="ฝึกบนหน้าจอแบบวันสอบ · จับเวลาเท่าจริง" to="/quiz?mode=exam" />
           <!-- 🔖 ข้อที่บันทึกไว้ (user 20 พ.ย. 2026: ใต้ Zen เหนือข้อที่ผิด) -->
           <QuizModeCard emoji="🔖" title="ข้อที่บันทึกไว้" :badge="X2" :subtitle="savedN ? `${savedN} ข้อ · ทำทวนข้อที่กดบันทึกไว้` : 'กด 🔖 ระหว่างทำข้อสอบเพื่อเก็บข้อไว้ทวน'" to="/quiz?mode=saved" />
-          <QuizModeCard emoji="🔁" title="ข้อที่เคยผิด" :badge="X2" :subtitle="redoSubtitle" to="/quiz?mode=redo" />
+          <QuizModeCard emoji="🔁" title="กองข้อผิดรวม" :badge="X2" :subtitle="redoSubtitle" to="/quiz?mode=redo" />
           <QuizModeCard emoji="⏱️" title="Time Attack" :badge="X2" subtitle="แข่งกับเวลา 4 / 15 นาที · มีอันดับในรุ่น" to="/study/time-attack" />
         </div>
 
@@ -380,7 +380,7 @@ const SEARCH_ITEMS = [
   { key: 'm-quiz', emoji: '📝', title: 'ข้อสอบทั่วไป', sub: 'ข้อสอบ', to: '/quiz', words: 'quiz ข้อสอบ ทั่วไป' },
   { key: 'm-zen', emoji: '♾️', title: 'Zen', sub: 'ข้อสอบ', to: '/quiz?mode=zen', words: 'zen เซน' },
   { key: 'm-exam', emoji: '📋', title: 'จำลอง ExamPod (Monk)', sub: 'ข้อสอบ', to: '/quiz?mode=exam', words: 'จำลอง สอบจริง exampod mock exam' },
-  { key: 'm-redo', emoji: '🔁', title: 'ข้อที่เคยผิด', sub: 'ข้อสอบ', to: '/quiz?mode=redo', words: 'ผิด redo ทบทวน' },
+  { key: 'm-redo', emoji: '🔁', title: 'กองข้อผิดรวม', sub: 'ข้อสอบ', to: '/quiz?mode=redo', words: 'ผิด redo ทบทวน' },
   { key: 'm-ta', emoji: '⏱️', title: 'Time Attack', sub: 'ข้อสอบ', to: '/study/time-attack', words: 'time attack จับเวลา' },
   { key: 'm-flash', emoji: '🧠', title: 'แฟลชการ์ด', sub: 'ทบทวนกลุ่มยา', door: 'flash', words: 'flash แฟลช การ์ด กลุ่มยา' },
   ...TOOLS.map(t => ({ key: 't-' + t.title, emoji: t.emoji, title: t.title, sub: 'เครื่องคำนวณ' + (t.to ? '' : ' · เร็วๆ นี้'), to: t.to, off: !t.to, words: 'คำนวณ calculator ped pediatric เด็ก dose' })),

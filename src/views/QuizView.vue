@@ -90,7 +90,7 @@
         <div class="qv-hero">
           <div><span class="qv-hero-num">{{ activeCount.toLocaleString() }}</span><small>ข้อพร้อมให้ทำ</small></div>
           <button v-if="dueCount" class="qv-hero-due" :disabled="starting" @click="startRedo">
-            <b>{{ dueCount }} ข้อ</b>เคยผิด รอทบทวน →
+            <b>{{ dueCount }} ข้อ</b>กองข้อผิดรวม →
           </button>
         </div>
 
@@ -397,6 +397,16 @@
           ล่าสุด <b>{{ stats.latest.correct }}/{{ stats.latest.total }}</b> ({{ stats.latest.pct }}%)
         </div>
 
+        <template v-if="setsWithWrong.length">
+          <div class="qv-label">ข้อผิดรายชุด</div>
+          <div class="qv-sets">
+            <div v-for="(h, i) in setsWithWrong" :key="i" class="qv-set-row">
+              <span class="qv-set-info"><b>{{ h.correct }}/{{ h.total }}</b> <small>{{ setLabel(h) }}</small></span>
+              <button class="qv-xs-btn" :disabled="starting" @click="startSetRedo(h.wrongIds)">ทำข้อผิดชุดนี้ ({{ h.wrongIds.length }})</button>
+            </div>
+          </div>
+        </template>
+
         <div class="qv-label">พัฒนาการ ({{ stats.count }} ครั้งล่าสุด)</div>
         <div class="qv-trend">
           <div v-for="(p, i) in stats.trend" :key="i" class="qv-trend-bar" :style="{ height: Math.max(4, p) + '%' }" :title="p + '%'"></div>
@@ -698,6 +708,30 @@ async function loadHistory() {
   } finally { historyLoading.value = false }
 }
 function openHistory() { mode.value = 'history'; loadHistory() }
+// 🔁 ข้อผิดรายชุดจากประวัติ (9 ธ.ค.) — ชุดก่อน 9 ธ.ค. ไม่มี wrongIds จึงไม่โชว์
+const setsWithWrong = computed(() => history.value.filter(h => Array.isArray(h.wrongIds) && h.wrongIds.length).slice(0, 10))
+function setLabel(h) {
+  const d = h.ts?.toDate?.()
+  const when = d ? d.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''
+  const what = h.variant === 'redo' ? 'กองข้อผิด' : h.variant === 'exam' ? 'จำลองสอบ' : (h.examSet || h.domain || '')
+  return [when, what].filter(Boolean).join(' · ')
+}
+async function startSetRedo(ids) {
+  if (starting.value) return
+  starting.value = true
+  try {
+    const rows = await fetchQuestionsByIds([...new Set(ids)])
+    const usable = rows.filter(q => q.isPublished && Array.isArray(q.choices) && q.choices.length >= 2)
+    if (!usable.length) { toast('ข้อในชุดนี้ถูกนำออกจากคลังแล้ว', 'info'); return }
+    quiz.value = shuffle(usable).map(shuffleChoices)
+    examAns.value = []; examStars.value = []
+    variant.value = 'normal'; missingQIds.value = []; idx.value = 0; resetRound(); resetReport()
+    mode.value = 'quiz'
+    window.scrollTo?.(0, 0)
+  } catch (e) {
+    console.error('[set redo]', e); toast('เริ่มทบทวนไม่สำเร็จ', 'error')
+  } finally { starting.value = false }
+}
 
 // ── แจ้งข้อสอบผิด (Phase 5) ──
 const REPORT_REASONS = ['เฉลยผิด', 'โจทย์/ตัวเลือกพิมพ์ผิด', 'โจทย์ไม่ชัด', 'ข้อมูลล้าสมัย', 'ผิดหมวด', 'อื่นๆ']
@@ -1239,6 +1273,8 @@ async function finish() {
       examSet: examSets.value.join(', ') || null,
       category: null,
       domainStats,
+      wrongIds: roundWrongIds.value.slice(0, 300),   // 9 ธ.ค.: ทวนข้อผิดของชุดนี้ย้อนหลังได้จากประวัติ
+      variant: variant.value,
       ts: serverTimestamp(),
     })
   } catch (e) { console.error('[exam save]', e) }
@@ -1604,6 +1640,11 @@ async function finish() {
 .qv-result-nocoins { font-size: .72rem; color: rgba(0,0,0,.4); margin: 14px 0; }
 .qv-result .qv-start { max-width: 260px; margin: 6px auto 0; }
 
+.qv-sets { display: grid; gap: 6px; margin-bottom: 14px; }
+.qv-set-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: var(--bw) solid var(--line); border-radius: 12px; background: #fff; }
+.qv-set-info { min-width: 0; display: grid; }
+.qv-set-row .qv-xs-btn { flex: 0 0 auto; font-size: .78rem; padding: 7px 10px; }
+.qv-set-info small { color: #8a94a6; font-size: .72rem; }
 .qv-history-btn { width: 100%; margin-top: 10px; border: var(--bw) solid var(--line); background: #fff; border-radius: 12px; padding: 11px; font-family: inherit; font-weight: 700; font-size: .85rem; color: var(--ink); cursor: pointer; box-shadow: var(--pop); }
 .qv-history-btn:active { transform: translate(2px,2px); box-shadow: 0 0 0 var(--ink); }
 .qv-hist-latest { font-size: .95rem; margin-bottom: 14px; }

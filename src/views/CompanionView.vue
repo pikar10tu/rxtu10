@@ -26,7 +26,7 @@
       <RouterLink v-if="!questDone" to="/focus" class="cp-link">ไปสวน หาคนเลี้ยงสัตว์</RouterLink>
       <section v-else class="cp-card cp-shop">
         <img :src="eggArt('old')" alt="" width="48">
-        <div class="cp-info"><b>ไข่คู่หู</b><span v-if="soldOut">มีครบทุกตัวแล้ว</span><span v-else><Emoji char="🪙" /> {{ EGG_PRICE.toLocaleString() }}</span><small>ไม่ซ้ำตัวเดิม · วันนี้ {{ today }}/{{ BUY_PER_DAY }} ฟอง</small></div>
+        <div class="cp-info"><b>ไข่คู่หู</b><span v-if="soldOut">มีครบทุกตัวแล้ว</span><span v-else><Emoji char="🪙" /> {{ EGG_PRICE.toLocaleString() }}</span><small>ไม่ซ้ำตัวเดิม · วันนี้ {{ today }}/{{ BUY_PER_DAY }} ฟอง</small><small v-if="!soldOut && toSecret" class="cp-pity">(อีก {{ toSecret }} ฟองการันตีสายพันธุ์หายาก)</small></div>
         <button type="button" class="cp-full cp-buy" :disabled="busy || soldOut || today >= BUY_PER_DAY || coins < EGG_PRICE" @click="buy">{{ today >= BUY_PER_DAY && !soldOut ? 'พรุ่งนี้มาใหม่' : coins < EGG_PRICE && !soldOut ? 'เหรียญไม่พอ' : 'ซื้อ' }}</button>
       </section>
       <EggReveal v-if="egg" :ckey="egg" @close="egg = null" />
@@ -54,7 +54,7 @@ import { COMPANIONS, COMPANION, COMPANION_FOOD } from '../data/companions.js'
 import { getCrop } from '../data/crops.js'
 import EggReveal from '../components/companion/EggReveal.vue'
 import { useConfirm } from '../composables/useConfirm.js'
-import { boughtToday, EGG_PRICE, BUY_PER_DAY, MAX_BUY, MEALS, XP_3, starOf, stageOf, fedToday, likes } from '../utils/companion.js'
+import { boughtToday, eggsToSecret, EGG_PRICE, BUY_PER_DAY, MAX_BUY, MEALS, XP_3, starOf, stageOf, fedToday, likes } from '../utils/companion.js'
 import { playCompanionVoice, playEggChime, eggArt } from '../utils/companionArt.js'
 import { dayKey } from '../utils/dailyChallenge.js'
 import { useCompanion, EGG_ERROR } from '../composables/useCompanion.js'
@@ -89,6 +89,7 @@ const { confirm } = useConfirm()
 const coins = computed(() => auth.userData?.coins || 0)
 const soldOut = computed(() => state.value.bought >= MAX_BUY)
 const today = computed(() => boughtToday(state.value, dayKey()))
+const toSecret = computed(() => eggsToSecret(state.value))
 const egg = ref(null)
 async function buy() {
   if (busy.value || !await confirm(`ซื้อไข่คู่หู 1 ฟอง\nใช้ 🪙 ${EGG_PRICE.toLocaleString()} เหรียญ`)) return
@@ -118,6 +119,7 @@ async function pick(key) {
 .cp-hero { position: relative; z-index: 1; }
 .cp-info { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .cp-info b { font-size: 1.15rem; }
+.cp-pity { font-size: .72rem; color: #8a94a6; }
 .cp-star { color: #b87f00; letter-spacing: 2px; }
 .cp-stow { justify-self: start; min-height: 40px; margin-top: 4px; padding: 4px 14px; border: var(--bw) solid var(--line); border-radius: 99px; background: #fff; color: inherit; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
 .cp-bar { height: 12px; border-radius: 99px; background: var(--border); overflow: hidden; }
