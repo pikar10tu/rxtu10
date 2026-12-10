@@ -25,12 +25,14 @@ const PARK_BEDS = [[124, 64], [197, 64], [124, 136], [197, 136]]
 const K = 3   // 3 ธ.ค. 2026 user: 2 → 3 · presence.mk บอกสเกลพิกัด (useFocusRoom แปลงของเวอร์ชันเก่า)
 export const PARK_K = K
 export const PARK_HERDER = [245, 81]   // 🥚 คนเลี้ยงสัตว์ใต้ต้นไม้ (หน่วยภาพ)
+export const PARK_FAIRY = [82, 81]     // 🧚 นางฟ้า ฝั่งซ้ายเหนือทางเดิน สะท้อนคนเลี้ยงสัตว์ (10 ธ.ค. 2026)
 const PARK_SEATS = PARK_BENCH.flatMap(([x, y]) => [[(x - 4) * K, (y + 3) * K], [(x + 4) * K, (y + 3) * K]])
 function parkWalkable(wx, wy) {
   const x = wx / K, y = wy / K
   if (x < 8 || x > 312 || y < 12 || y > 192) return false
   if (((x - 160) / 22) ** 2 + ((y - 101) / 15) ** 2 < 1) return false        // อ่างน้ำพุ
   if (((x - PARK_HERDER[0]) / 6) ** 2 + ((y - PARK_HERDER[1]) / 3) ** 2 < 1) return false   // คนเลี้ยงสัตว์
+  if (((x - PARK_FAIRY[0]) / 6) ** 2 + ((y - PARK_FAIRY[1]) / 3) ** 2 < 1) return false   // นางฟ้า
   if (((x - 58) / 18) ** 2 + ((y - 160) / 11) ** 2 < 1) return false         // บ่อ
   if (PARK_BEDS.some(([bx, by]) => ((x - bx) / 10) ** 2 + ((y - by) / 5) ** 2 < 1)) return false   // แปลงดอกไม้
   if (PARK_BENCH.some(([bx, by]) => x > bx - 9 && x < bx + 9 && y > by - 5 && y < by + 2)) return false   // ตัวม้านั่ง (จุดนั่งอยู่ใต้ขอบ y+3 · BFS ยอมให้จุดหมายอยู่ในที่บล็อกได้)

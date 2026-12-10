@@ -2,8 +2,9 @@
 <template>
   <div v-for="n in npcs" :key="n.id" class="pn" :style="ent(n.x, n.y, n.z)">
     <span v-if="n.scene?.mark && !n.near" class="pn-mark" aria-hidden="true">{{ n.scene.mark }}</span>
-    <button v-if="n.near" type="button" class="pn-btn" :class="{ side: n.shop }" :aria-label="n.scene ? 'คุยกับ' + n.name : 'ร้านไข่คู่หู'" @click.stop="talk(n)"><Emoji :char="n.scene ? '💬' : '🥚'" /></button>
-    <div class="pn-doll" :class="{ 'pn-god': n.float }"><DollFigure :eq="n.eq" :scale="scale" :aura="false" :label="n.name" /></div>
+    <button v-if="n.near" type="button" class="pn-btn" :class="{ side: n.shop }" :aria-label="n.scene || n.chat ? 'คุยกับ' + n.name : 'ร้านไข่คู่หู'" @click.stop="talk(n)"><Emoji :char="n.scene || n.chat ? '💬' : '🥚'" /></button>
+    <span v-if="n.chat && dust" :key="dust" class="pn-dust" aria-hidden="true"><i v-for="k in 8" :key="k" :style="{ '--a': k * 45 + 'deg' }">✦</i></span>
+    <div class="pn-doll" :class="{ 'pn-god': n.float, 'pn-fairy': n.chat }"><DollFigure :eq="n.eq" :scale="scale" :aura="false" :label="n.name" /></div>
   </div>
   <VnDialog v-if="vn" :key="vn.id" :npc="vn.npc" :lines="vn.lines" :ask="vn.ask" :busy="busy" @end="vn.end" @pick="vn.pick" />
   <EggReveal v-if="egg" :ckey="egg" @close="egg = null" />
@@ -15,7 +16,7 @@ import Emoji from '../shared/Emoji.vue'
 import DollFigure from '../doll/DollFigure.vue'
 import VnDialog from './VnDialog.vue'
 import EggReveal from './EggReveal.vue'
-import { NPCS } from '../../data/parkQuests.js'
+import { NPCS, fairyHi, FAIRY_ASK, FAIRY_CHEER, FAIRY_DUST, FAIRY_BYE } from '../../data/parkQuests.js'
 import { boughtToday, eggsToSecret, EGG_PRICE, BUY_PER_DAY, MAX_BUY } from '../../utils/companion.js'
 import { eggArt } from '../../utils/companionArt.js'
 import { useCompanion, EGG_ERROR } from '../../composables/useCompanion.js'
@@ -31,8 +32,8 @@ const { state, getEgg, setQuest, npcScene } = useCompanion()
 const npcs = computed(() => Object.entries(NPCS).map(([id, n]) => ({
   ...n, id, scene: npcScene(id), x: n.at[0] * K, y: n.at[1] * K, z: (n.z ?? n.at[1]) * K,
   near: !!props.me && !props.me.walking && Math.hypot(props.me.x - n.near.x * K, (props.me.y - n.near.y * K) * n.near.ky) < n.near.r * K,
-})).filter(n => n.scene || n.shop))
-const vn = ref(null), egg = ref(null), busy = ref(false)
+})).filter(n => n.scene || n.shop || n.chat))
+const vn = ref(null), egg = ref(null), busy = ref(false), dust = ref(0)
 const wrong = new Set()   // เควสที่เคยตอบผิดแล้ว (รอบนี้)
 let id = 0
 const close = () => { vn.value = null }
@@ -48,7 +49,18 @@ async function hatch(how) {
 }
 const REWARDS = { egg: () => hatch('quest') }
 async function advance(quest, to) { close(); if (!await setQuest(quest, to)) toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะ', 'error') }
+function fairy(n) {
+  show(n, fairyHi(dayKey()), {
+    ask: FAIRY_ASK,
+    pick: (k) => {
+      if (k === 'cheer') show(n, [['n', FAIRY_CHEER[Math.floor(Math.random() * FAIRY_CHEER.length)]]])
+      else if (k === 'dust') { dust.value = Date.now(); show(n, FAIRY_DUST) }
+      else show(n, FAIRY_BYE)
+    },
+  })
+}
 function talk(n) {
+  if (n.chat) { fairy(n); return }
   const s = n.scene
   if (!s) { shop(n); return }
   const finish = (x) => (x.reward ? REWARDS[x.reward]() : x.next ? advance(s.quest, x.next) : close())
@@ -85,5 +97,10 @@ function shop(n) {
 .pn-mark { box-sizing: border-box; width: 24px; height: 24px; margin-bottom: 2px; border: 2px solid #4a3430; border-radius: 50%; background: #ffd84d; color: #4a3430; display: grid; place-items: center; font-weight: 900; font-size: 1rem; line-height: 1; animation: pn-float 1.4s ease-in-out infinite; }
 /* ข้างตัว ไม่โผล่เหนือหัว — ยืนใต้ลุงแล้วแถบชื่อห้องทับ */
 .pn-btn.side { position: absolute; left: calc(50% + 14px); bottom: 14px; }
+/* 🧚 นางฟ้า: ลอยเบาๆ + แสงอ่อน · ผงวิเศษกระจายรอบตัวตอนขอ */
+.pn-fairy { animation: pn-float 2.4s ease-in-out infinite; filter: drop-shadow(0 0 5px #fff6d6); }
+.pn-dust { position: absolute; left: 50%; bottom: 40%; width: 0; height: 0; }
+.pn-dust i { position: absolute; font-style: normal; color: #f6c453; font-size: 13px; text-shadow: 0 0 4px #fff; animation: pn-dust 1.4s ease-out forwards; }
+@keyframes pn-dust { from { transform: rotate(var(--a)) translateY(0) scale(.4); opacity: 1; } to { transform: rotate(var(--a)) translateY(-46px) scale(1.1); opacity: 0; } }
 @keyframes pn-float { 50% { transform: translateY(-4px); } }
 </style>
