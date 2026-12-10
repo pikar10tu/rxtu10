@@ -50,7 +50,7 @@ async function hatch(how) {
 const REWARDS = { egg: () => hatch('quest') }
 async function advance(quest, to) { close(); if (!await setQuest(quest, to)) toast('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งนะ', 'error') }
 function fairy(n) {
-  show(n, fairyHi(dayKey()), {
+  show(n, fairyHi(dayKey(), new Date(Date.now() + 7 * 3_600_000).getUTCHours()), {   // ชั่วโมงไทย
     ask: FAIRY_ASK,
     pick: (k) => {
       if (k === 'cheer') show(n, [['n', FAIRY_CHEER[Math.floor(Math.random() * FAIRY_CHEER.length)]]])
