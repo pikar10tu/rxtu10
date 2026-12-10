@@ -6,6 +6,7 @@
 import * as Astro from 'astronomy-engine'
 import { TAROT } from '../data/tarot.js'
 import { HOUSES, LUCKY_COLORS, SIGNS, SIGN_ICONS } from '../data/horoHouses.js'
+import { EXAM_DAYS, examOverride } from '../data/horoExamDays.js'
 
 export { SIGNS, SIGN_ICONS }
 export const HORO_V = 2                       // 2 = ลัคนาแบบไทย (อันโตนาที) · ค่าเก่าใน user doc จะถูกคำนวณใหม่ตอนเปิดดวง
@@ -105,6 +106,8 @@ export function rng(seed) {
 /** ไพ่ประจำวัน — uid+วัน เดิม = ใบเดิม · กลับหัว ~30% */
 export function dailyCard(uid, day) {
   const r = rng(hashStr(`tarot|${uid}|${day}`))
+  const exam = EXAM_DAYS[day]   // วันสอบ: ไพ่ดีหัวตั้งเสมอ
+  if (exam) { const id = exam.cards[Math.floor(r() * exam.cards.length)]; return { card: TAROT.find((c) => c.img === id), reversed: false } }
   const card = TAROT[Math.floor(r() * TAROT.length)]
   return { card, reversed: r() < 0.3 }
 }
@@ -118,6 +121,8 @@ export function dailyReading(sign, day, uid = '') {
   const house = HOUSES[norm((moon - sign) * 30) / 30]
   const r = rng(hashStr(`horo|${uid}|${day}`))
   const pick = (arr) => arr[Math.floor(r() * arr.length)]
+  const ex = examOverride(day, house)   // วันสอบ: ดวงเต็มทุกคน
+  if (ex) return { moon, house: ex.house, work: pick(ex.work), money: pick(ex.money), love: pick(ex.love), luckyNums: ex.luckyNums }
   return {
     moon, house,
     work: pick(house.work), money: pick(house.money), love: pick(house.love),

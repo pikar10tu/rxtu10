@@ -83,3 +83,16 @@ test('ลัคนาไทย: 06:00 = ตำแหน่งอาทิตย�
   assert.ok(Math.abs(thaiLagnaLon(100, '05:59') - 100) > 330 || thaiLagnaLon(100, '05:59') < 100)
   assert.equal(signOf(thaiLagnaLon(0, '08:00')), 1)       // เมษ 0° + 120 นาที = เข้าพฤษภพอดี
 })
+
+test('วันสอบ: ดวงเต็มทุกด้าน ไพ่ดีหัวตั้ง · วันอื่นปกติ', async () => {
+  const { dailyReading, dailyCard } = await import('./horo.js')
+  for (const day of ['2026-12-11', '2026-12-12', '2026-12-13']) {
+    for (let s = 0; s < 12; s++) {
+      const r = dailyReading(s, day, 'u' + s)
+      assert.deepEqual(r.house.stars, [5, 5, 5]); assert.ok(r.work && r.money && r.love)
+      const c = dailyCard('u' + s, day); assert.equal(c.reversed, false); assert.ok(c.card)
+    }
+  }
+  assert.notDeepEqual(dailyReading(0, '2026-12-14', 'x').house.stars, undefined)
+  assert.ok(!dailyReading(0, '2026-12-14', 'x').house.head.startsWith('วันสอบ'))
+})
