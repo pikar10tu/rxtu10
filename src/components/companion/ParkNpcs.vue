@@ -3,11 +3,18 @@
   <div v-for="n in npcs" :key="n.id" class="pn" :style="ent(n.x, n.y, n.z)">
     <span v-if="n.scene?.mark && !n.near" class="pn-mark" aria-hidden="true">{{ n.scene.mark }}</span>
     <button v-if="n.near" type="button" class="pn-btn" :class="{ side: n.shop }" :aria-label="n.scene || n.chat ? 'คุยกับ' + n.name : 'ร้านไข่คู่หู'" @click.stop="talk(n)"><Emoji :char="n.scene || n.chat ? '💬' : '🥚'" /></button>
-    <span v-if="n.chat && dust" :key="dust" class="pn-dust" aria-hidden="true"><i v-for="k in 8" :key="k" :style="{ '--a': k * 45 + 'deg' }">✦</i></span>
+    <span v-if="n.chat && dust" :key="dust" class="pn-dust" aria-hidden="true"><i v-for="k in 12" :key="k" :style="{ '--a': k * 30 + 'deg' }">✦</i></span>
     <div class="pn-doll" :class="{ 'pn-god': n.float, 'pn-fairy': n.chat }"><DollFigure :eq="n.eq" :scale="scale" :aura="false" :label="n.name" /></div>
   </div>
   <VnDialog v-if="vn" :key="vn.id" :npc="vn.npc" :lines="vn.lines" :ask="vn.ask" :busy="busy" @end="vn.end" @pick="vn.pick" />
   <EggReveal v-if="egg" :ckey="egg" @close="egg = null" />
+  <!-- ✨ ผงวิเศษโปรยทั้งจอ (ทับกล่องคุย) · หายเองใน ~3 วิ -->
+  <Teleport to="body">
+    <div v-if="shower" :key="shower" class="pn-shower" aria-hidden="true">
+      <i class="pn-flash" />
+      <i v-for="p in sparks" :key="p.k" class="pn-sp" :style="p.s">{{ p.c }}</i>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -33,7 +40,22 @@ const npcs = computed(() => Object.entries(NPCS).map(([id, n]) => ({
   ...n, id, scene: npcScene(id), x: n.at[0] * K, y: n.at[1] * K, z: (n.z ?? n.at[1]) * K,
   near: !!props.me && !props.me.walking && Math.hypot(props.me.x - n.near.x * K, (props.me.y - n.near.y * K) * n.near.ky) < n.near.r * K,
 })).filter(n => n.scene || n.shop || n.chat))
-const vn = ref(null), egg = ref(null), busy = ref(false), dust = ref(0)
+const vn = ref(null), egg = ref(null), busy = ref(false), dust = ref(0), shower = ref(0)
+const SPARK_C = ['✦', '✧', '⋆', '✦', '·']
+const SPARK_COL = ['#ffd76a', '#fff3b0', '#ffb6e1', '#b9e6ff', '#d9c2ff', '#ffffff']
+const sparks = Array.from({ length: 46 }, (_, k) => ({
+  k, c: SPARK_C[k % SPARK_C.length],
+  s: {
+    left: Math.random() * 100 + '%', color: SPARK_COL[k % SPARK_COL.length],
+    fontSize: 10 + Math.random() * 16 + 'px', '--dx': (Math.random() * 80 - 40) + 'px',
+    animationDelay: Math.random() * 1.1 + 's', animationDuration: 1.6 + Math.random() * 1.2 + 's',
+  },
+}))
+let showerT = 0
+function sprinkle() {
+  dust.value = shower.value = Date.now()
+  clearTimeout(showerT); showerT = setTimeout(() => { shower.value = 0 }, 3200)
+}
 const wrong = new Set()   // เควสที่เคยตอบผิดแล้ว (รอบนี้)
 let id = 0
 const close = () => { vn.value = null }
@@ -54,7 +76,7 @@ function fairy(n) {
     ask: FAIRY_ASK,
     pick: (k) => {
       if (k === 'cheer') show(n, [['n', FAIRY_CHEER[Math.floor(Math.random() * FAIRY_CHEER.length)]]])
-      else if (k === 'dust') { dust.value = Date.now(); show(n, FAIRY_DUST) }
+      else if (k === 'dust') { sprinkle(); show(n, FAIRY_DUST) }
       else show(n, FAIRY_BYE)
     },
   })
@@ -102,5 +124,16 @@ function shop(n) {
 .pn-dust { position: absolute; left: 50%; bottom: 40%; width: 0; height: 0; }
 .pn-dust i { position: absolute; font-style: normal; color: #f6c453; font-size: 13px; text-shadow: 0 0 4px #fff; animation: pn-dust 1.4s ease-out forwards; }
 @keyframes pn-dust { from { transform: rotate(var(--a)) translateY(0) scale(.4); opacity: 1; } to { transform: rotate(var(--a)) translateY(-46px) scale(1.1); opacity: 0; } }
+.pn-shower { position: fixed; inset: 0; z-index: 9999; pointer-events: none; overflow: hidden; }
+.pn-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #fff8d8cc, #ffe7f700 60%); animation: pn-flash 1.2s ease-out forwards; }
+.pn-sp { position: absolute; top: -24px; font-style: normal; line-height: 1; text-shadow: 0 0 6px #fff, 0 0 12px currentColor; opacity: 0; animation: pn-fall 2s ease-in forwards; }
+@keyframes pn-flash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pn-fall {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.5); }
+  15% { opacity: 1; }
+  50% { transform: translate(var(--dx), 50vh) rotate(180deg) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(var(--dx) * -1), 100vh) rotate(360deg) scale(.6); }
+}
+@media (prefers-reduced-motion: reduce) { .pn-sp { display: none; } }
 @keyframes pn-float { 50% { transform: translateY(-4px); } }
 </style>
